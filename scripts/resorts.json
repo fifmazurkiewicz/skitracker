@@ -1,0 +1,38 @@
+[
+  {
+    "id": "szczyrk",
+    "name": "Szczyrk (SMR + COS Skrzyczne)",
+    "country": "PL",
+    "bbox": [18.98, 49.66, 19.09, 49.73]
+  },
+  {
+    "id": "snow-space-salzburg",
+    "name": "Ski amadé – Snow Space Salzburg (Flachau, Wagrain, St. Johann)",
+    "country": "AT",
+    "bbox": [13.25, 47.27, 13.48, 47.40]
+  },
+  {
+    "id": "schladming-dachstein",
+    "name": "Ski amadé – Schladming-Dachstein",
+    "country": "AT",
+    "bbox": [13.55, 47.33, 13.90, 47.43]
+  },
+  {
+    "id": "gastein",
+    "name": "Ski amadé – Gastein",
+    "country": "AT",
+    "bbox": [13.03, 47.04, 13.20, 47.20]
+  },
+  {
+    "id": "hochkoenig",
+    "name": "Ski amadé – Hochkönig",
+    "country": "AT",
+    "bbox": [13.00, 47.37, 13.23, 47.46]
+  },
+  {
+    "id": "grossarltal",
+    "name": "Ski amadé – Großarltal",
+    "country": "AT",
+    "bbox": [13.12, 47.19, 13.28, 47.30]
+  }
+]

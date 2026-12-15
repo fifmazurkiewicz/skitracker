@@ -1,0 +1,43 @@
+{
+  "name": "ski-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "resorts": "python3 scripts/build_resorts.py",
+    "demo": "vite build -c vite.demo.config.ts",
+    "android:sync": "npm run build && npx cap sync android",
+    "telefon": "bash scripts/telefon.sh",
+    "dev:api": "wrangler dev --port 8787",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^2.0.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "maplibre-gl": "^6.22.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vite-plugin-singlefile": "^2.3.4",
+    "wrangler": "^4.173.1"
+  }
+}

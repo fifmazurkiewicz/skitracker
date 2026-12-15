@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ski-tracker",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Aplikacja (PWA) z ./dist; /api/* obsługuje Worker
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GROUP", "class_name": "GroupDO" },
+      { "name": "DEVICE", "class_name": "DeviceDO" },
+      { "name": "CODES", "class_name": "CodesDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GroupDO", "DeviceDO", "CodesDO"] }
+  ],
+  // Własna domena (strefa fmazurkiewicz.dev jest na tym koncie Cloudflare):
+  // wrangler sam tworzy rekord DNS i certyfikat HTTPS. Zmień subdomenę, jeśli wolisz inną.
+  "routes": [{ "pattern": "ski.fmazurkiewicz.dev", "custom_domain": true }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

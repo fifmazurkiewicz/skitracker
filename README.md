@@ -1,0 +1,80 @@
+# Ski Tracker
+
+Prywatna mapa stoku: trasy i wyciągi z OpenStreetMap, pozycje członków grupy na żywo.
+Grupa = 6-znakowy kod, który założyciel podaje ekipie. Bez rejestracji, bez sklepów.
+
+**Stack:** Vite + React + TypeScript, MapLibre GL (zimowy styl, teren 3D Mapterhorn),
+Cloudflare Workers + Durable Objects (backend i hosting w jednym), Capacitor (Android).
+
+## Platformy
+| | iPhone | Android |
+|---|---|---|
+| Forma | PWA (Safari → „Do ekranu początkowego”) | aplikacja APK z GitHub Releases |
+| GPS | tylko przy otwartej aplikacji (opcja „nie wygaszaj ekranu”) | **w tle**, też przy zablokowanym ekranie |
+
+## Architektura
+```
+telefon ──HTTPS/WebSocket──▶ Worker (ski-tracker.<konto>.workers.dev)
+                              ├── /           → pliki PWA (./dist)
+                              └── /api/*      → API
+                                    ├── GroupDO   jedna grupa: członkowie, pozycje, WebSockety, wygasanie
+                                    ├── DeviceDO  jedno urządzenie: sekret i lista jego grup
+                                    └── CodesDO   katalog kod → grupa
+```
+- Telefon sam tworzy anonimową tożsamość (`deviceId` + sekret w localStorage).
+- Pozycje: PWA przez WebSocket grupy, Android przez natywne HTTP (działa w tle).
+- Grupa wygasa po 1–30 dniach (alarm Durable Object) — wtedy znikają wszystkie jej dane.
+
+## Pierwsze uruchomienie (Mac)
+```bash
+npm install
+npm run resorts          # trasy z OpenStreetMap → public/resorts/
+npx wrangler login       # logowanie do Cloudflare w przeglądarce (raz)
+npm run deploy           # build + wrangler deploy
+```
+Aplikacja: **https://ski.fmazurkiewicz.dev** (własna domena, `routes` w `wrangler.jsonc`)
+oraz zapasowo `https://ski-tracker.<twoja-nazwa>.workers.dev`.
+
+## Test na telefonie bez konta Cloudflare
+```bash
+npm run telefon
+```
+Uruchamia aplikację z backendem lokalnie i tunel HTTPS — w terminalu pojawi się adres i kod QR.
+`…/?sim=1` włącza symulację jazdy po trasie, `?sim=0` ją wyłącza.
+
+## Praca nad kodem
+```bash
+npm run dev:api   # Worker + Durable Objects lokalnie na :8787
+npm run dev       # Vite na :5173, /api przekierowane do Workera
+npm run typecheck
+```
+
+## Automatyczny deploy z GitHuba (opcjonalnie)
+Repo może być **prywatne**.
+1. Cloudflare → My Profile → API Tokens → Create Token → szablon **Edit Cloudflare Workers**.
+2. GitHub → Settings → Secrets and variables → Actions:
+   `CLOUDFLARE_API_TOKEN` (token z p. 1), `CLOUDFLARE_ACCOUNT_ID` (Cloudflare → Workers & Pages → prawa kolumna).
+3. Settings → Actions → General → Workflow permissions: **Read and write**.
+4. Każdy push na `main` → workflow „Deploy (Cloudflare)”.
+   „Aktualizuj trasy” (ręcznie lub 1. dnia miesiąca w sezonie) pobiera trasy, commituje je i odpala deploy.
+
+## Android (APK)
+Jednorazowo klucz podpisu (zachowaj plik i hasła — innym kluczem aktualizacja się nie zainstaluje):
+```bash
+keytool -genkeypair -v -keystore skitracker.jks -alias skitracker -keyalg RSA -keysize 2048 -validity 10000
+base64 -i skitracker.jks | pbcopy
+```
+Sekrety w GitHubie: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD` oraz `VITE_API_URL` = adres Workera.
+Wydanie: `git tag v0.1.0 && git push --tags` → Releases → `SkiTracker.apk`.
+Na telefonie: lokalizacja „Zezwalaj zawsze”, powiadomienia, bez optymalizacji baterii.
+
+## Ośrodki
+- Lista i obszary: `scripts/resorts.json` — dodaj ośrodek i uruchom `npm run resorts <id>`.
+- Paczki: `public/resorts/<id>.geojson` + `index.json` (wersja = data). Telefony pobierają nowe po deployu.
+
+Dane tras © OpenStreetMap contributors (ODbL). Podkład OpenFreeMap, teren Mapterhorn.
+
+## Limity darmowego planu Cloudflare
+100 000 żądań Workera dziennie; wiadomości WebSocket do Durable Objects liczą się 20:1.
+10 osób wysyłających pozycję co 10 s przez cały dzień to ok. 1–2% limitu. Nic nie usypia.

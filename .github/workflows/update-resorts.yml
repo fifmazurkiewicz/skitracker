@@ -1,0 +1,31 @@
+name: Aktualizuj trasy (OpenStreetMap)
+on:
+  workflow_dispatch:
+    inputs:
+      resorts:
+        description: 'ID ośrodków oddzielone spacją (puste = wszystkie)'
+        required: false
+  schedule:
+    - cron: '23 4 1 11,12,1,2,3 *'   # 1. dnia miesiąca w sezonie
+permissions:
+  contents: write
+  actions: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 scripts/build_resorts.py ${{ github.event.inputs.resorts }}
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add public/resorts
+          git diff --cached --quiet || git commit -m "chore: aktualizacja tras $(date +%F)"
+          git push
+      # commit zrobiony tokenem Actions nie uruchamia innych workflowów — odpalamy deploy ręcznie
+      - name: Opublikuj aplikację z nowymi trasami
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run deploy.yml --ref main
