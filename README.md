@@ -1,5 +1,7 @@
 # Ski Tracker
 
+**Na żywo:** https://ski.fmazurkiewicz.dev — każdy push na `main` wdraża się automatycznie (Cloudflare Workers Builds).
+
 Prywatna mapa stoku: trasy i wyciągi z OpenStreetMap, pozycje członków grupy na żywo.
 Grupa = 6-znakowy kod, który założyciel podaje ekipie. Bez rejestracji, bez sklepów.
 
