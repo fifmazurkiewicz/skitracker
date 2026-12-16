@@ -9,7 +9,6 @@ on:
     - cron: '23 4 1 11,12,1,2,3 *'   # 1. dnia miesiąca w sezonie
 permissions:
   contents: write
-  actions: write
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -25,7 +24,4 @@ jobs:
           git add public/resorts
           git diff --cached --quiet || git commit -m "chore: aktualizacja tras $(date +%F)"
           git push
-      # commit zrobiony tokenem Actions nie uruchamia innych workflowów — odpalamy deploy ręcznie
-      - name: Opublikuj aplikację z nowymi trasami
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run deploy.yml --ref main
+      # push na main uruchamia deploy w Cloudflare Workers Builds

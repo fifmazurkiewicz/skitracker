@@ -307,7 +307,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
           {others.map(({ m, p, stale, where }) => (
             <button key={m.user_id} className="chip" onClick={() => p && flyTo(p.lon, p.lat)} disabled={!p || !m.sharing}>
               <span className="ring"><i style={stale || !m.sharing
-                ? { background: '#fff', boxShadow: `inset 0 0 0 3px ${m.color}` }
+                ? { background: 'var(--ring-bg)', boxShadow: `inset 0 0 0 3px ${m.color}` }
                 : { background: m.color }} /></span>
               <span className="chip-text">
                 <strong>{m.display_name}</strong>

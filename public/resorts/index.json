@@ -14,7 +14,9 @@
       49.695
     ],
     "file": "szczyrk.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 35,
+    "lifts": 31
   },
   {
     "id": "snow-space-salzburg",
@@ -31,7 +33,9 @@
       47.335
     ],
     "file": "snow-space-salzburg.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 330,
+    "lifts": 69
   },
   {
     "id": "schladming-dachstein",
@@ -48,7 +52,9 @@
       47.38
     ],
     "file": "schladming-dachstein.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 335,
+    "lifts": 68
   },
   {
     "id": "gastein",
@@ -65,7 +71,9 @@
       47.12
     ],
     "file": "gastein.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 203,
+    "lifts": 31
   },
   {
     "id": "hochkoenig",
@@ -82,7 +90,9 @@
       47.415
     ],
     "file": "hochkoenig.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 149,
+    "lifts": 16
   },
   {
     "id": "grossarltal",
@@ -99,6 +109,8 @@
       47.245
     ],
     "file": "grossarltal.geojson",
-    "version": null
+    "version": "2026-12-16",
+    "runs": 165,
+    "lifts": 20
   }
 ]

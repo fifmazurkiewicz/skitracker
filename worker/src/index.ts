@@ -194,9 +194,20 @@ export class GroupDO extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(expires.getTime())
   }
 
-  join(userId: string, name: string): string {
+  /** „Ola” zajęta przez kogoś innego → „Ola 2”, „Ola 3”… (porównanie bez wielkości liter). */
+  private uniqueName(name: string, userId: string): string {
+    const taken = new Set(this.members().filter((m) => m.user_id !== userId).map((m) => m.display_name.toLocaleLowerCase('pl')))
+    if (!taken.has(name.toLocaleLowerCase('pl'))) return name
+    for (let i = 2; ; i++) {
+      const candidate = `${name.slice(0, 27)} ${i}`
+      if (!taken.has(candidate.toLocaleLowerCase('pl'))) return candidate
+    }
+  }
+
+  join(userId: string, rawName: string): string {
     const g = this.alive()
     if (!g) throw new Error('invalid_code')
+    const name = this.uniqueName(rawName, userId)
     const existing = this.member(userId)
     if (existing) {
       this.sql.exec('UPDATE members SET display_name = ? WHERE user_id = ?', name, userId)
@@ -251,7 +262,7 @@ export class GroupDO extends DurableObject<Env> {
         if (!a.value) this.broadcast({ type: 'unpos', user_id: userId })
         return {}
       case 'rename':
-        this.sql.exec('UPDATE members SET display_name = ? WHERE user_id = ?', str(a.name, 1, 30, 'name'), userId)
+        this.sql.exec('UPDATE members SET display_name = ? WHERE user_id = ?', this.uniqueName(str(a.name, 1, 30, 'name'), userId), userId)
         this.broadcast({ type: 'members', members: this.members() })
         return {}
       case 'rotate': {

@@ -1,7 +1,8 @@
-name: Deploy (Cloudflare)
+# Zapasowy deploy z GitHub Actions — tylko ręcznie.
+# Na co dzień deployuje Cloudflare Workers Builds (połączenie repo z Workerem w panelu Cloudflare).
+# Wymaga sekretów CLOUDFLARE_API_TOKEN i CLOUDFLARE_ACCOUNT_ID.
+name: Deploy (Cloudflare, ręcznie)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 concurrency: { group: deploy, cancel-in-progress: true }
 jobs:

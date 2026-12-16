@@ -49,14 +49,13 @@ npm run dev       # Vite na :5173, /api przekierowane do Workera
 npm run typecheck
 ```
 
-## Automatyczny deploy z GitHuba (opcjonalnie)
-Repo może być **prywatne**.
-1. Cloudflare → My Profile → API Tokens → Create Token → szablon **Edit Cloudflare Workers**.
-2. GitHub → Settings → Secrets and variables → Actions:
-   `CLOUDFLARE_API_TOKEN` (token z p. 1), `CLOUDFLARE_ACCOUNT_ID` (Cloudflare → Workers & Pages → prawa kolumna).
-3. Settings → Actions → General → Workflow permissions: **Read and write**.
-4. Każdy push na `main` → workflow „Deploy (Cloudflare)”.
-   „Aktualizuj trasy” (ręcznie lub 1. dnia miesiąca w sezonie) pobiera trasy, commituje je i odpala deploy.
+## Automatyczny deploy (Cloudflare Workers Builds)
+Każdy push na `main` buduje i wdraża aplikację na https://ski.fmazurkiewicz.dev.
+Konfiguracja (raz): Cloudflare → Workers & Pages → **ski-tracker** → Settings → **Builds** → **Connect**
+→ GitHub → repo `skitracker`, gałąź `main`, Build command `npm run build`, Deploy command `npx wrangler deploy`.
+Repo może być prywatne. Workflow „Aktualizuj trasy” (ręcznie lub 1. dnia miesiąca w sezonie) commituje
+nowe trasy, a push uruchamia deploy. `deploy.yml` w GitHub Actions to zapasowy deploy uruchamiany ręcznie.
+Settings → Actions → General → Workflow permissions: **Read and write** (żeby workflow tras mógł commitować).
 
 ## Android (APK)
 Jednorazowo klucz podpisu (zachowaj plik i hasła — innym kluczem aktualizacja się nie zainstaluje):

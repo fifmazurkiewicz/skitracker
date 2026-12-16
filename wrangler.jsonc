@@ -23,6 +23,6 @@
   // Własna domena (strefa fmazurkiewicz.dev jest na tym koncie Cloudflare):
   // wrangler sam tworzy rekord DNS i certyfikat HTTPS. Zmień subdomenę, jeśli wolisz inną.
   "routes": [{ "pattern": "ski.fmazurkiewicz.dev", "custom_domain": true }],
-  "workers_dev": true,
+  "workers_dev": false, // tylko własna domena (bez subdomeny *.workers.dev)
   "observability": { "enabled": true }
 }

@@ -168,7 +168,7 @@ function Hero({ compact = false }: { compact?: boolean }) {
       <svg className="hero-art" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <path d="M0 140 L0 92 L48 58 L80 78 L132 26 L170 62 L198 44 L252 96 L290 52 L330 82 L362 60 L400 86 L400 140 Z" fill="#dfe9f7" />
         <path d="M132 26 L150 44 L140 42 L128 52 L118 40 Z M290 52 L304 66 L294 64 L284 72 L278 62 Z" fill="#ffffff" />
-        <path d="M0 140 L0 112 L70 96 L150 116 L230 98 L310 118 L400 104 L400 140 Z" fill="#ffffff" />
+        <path className="hero-ground" d="M0 140 L0 112 L70 96 L150 116 L230 98 L310 118 L400 104 L400 140 Z" />
         <path d="M150 116 C170 96 180 70 198 44" stroke="#d42a2a" strokeWidth="3" fill="none" strokeLinecap="round" />
         <path d="M230 98 C214 86 206 66 198 44" stroke="#2266e0" strokeWidth="3" fill="none" strokeLinecap="round" />
         <circle cx="176" cy="88" r="6" fill="#3cb44b" stroke="#fff" strokeWidth="2.5" />
