@@ -96,6 +96,7 @@ wybór zapamiętany na telefonie, kurtka w kolorze z grupy), pauza, prędkość 
 - `src/lib/routes.ts` łączy odcinki OSM o tej samej nazwie i numerze w jedną trasę.
 - `src/ride/` to scena three.js: przebieg tras, wysokości, granice lasów i wyciągi są prawdziwe;
   pojedyncze drzewa, szerokość stoku i tyczki są umowne.
+- Oznaczenia (`src/ride/signs.ts`): znaczniki z numerem trasy, tablica na starcie i drogowskazy na rozjazdach liczone z przebiegu tras w OSM.
 - `public/terrain/` to skompresowany teren i lasy (`scripts/build_terrain.py`). Po dodaniu ośrodka uruchom:
   `pip install -r scripts/requirements-terrain.txt && python3 scripts/build_terrain.py`.
 

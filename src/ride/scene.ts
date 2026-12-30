@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import type { FeatureCollection } from 'geojson'
 import type { RiderProfile } from '../lib/rider'
-import type { Route } from '../lib/routes'
-import { DIFF_HEX } from '../lib/snap'
+import { buildRoutes, km, routeTitle, type Route } from '../lib/routes'
+import { DIFF, DIFF_HEX } from '../lib/snap'
 import { createRider } from './rider'
+import { boardTexture, findExits, markerTexture } from './signs'
 import { Terrain } from './terrain'
 
 const PISTE = 15 // połowa szerokości wyrównanego stoku
@@ -131,19 +132,6 @@ function groomedTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
-  return t
-}
-
-function signTexture(text: string, color: string) {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')!
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill()
-  g.fillStyle = color; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.fill()
-  g.fillStyle = '#fff'; g.font = `bold ${text.length > 2 ? 46 : 66}px sans-serif`
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 69)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
   return t
 }
 
@@ -444,13 +432,13 @@ export async function createRideScene(host: HTMLElement, route: Route, resort: F
     }
   }
 
-  // ── tyczki po bokach w kolorze trasy, co jakiś czas tabliczka z numerem ──
+  // ── tyczki w kolorze trasy, znaczniki z numerem, tablica na starcie i drogowskazy na rozjazdach ──
   {
     const color = DIFF_HEX[route.difficulty] ?? DIFF_HEX.unknown
     const n = Math.floor(line.length / 45)
     const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 2, 6), new THREE.MeshStandardMaterial({ color }), n * 2)
     const top = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.35, 6), new THREE.MeshStandardMaterial({ color: '#ff7a1a' }), n * 2)
-    const sign = new THREE.MeshBasicMaterial({ map: signTexture(route.ref.slice(0, 4), color), transparent: true, side: THREE.DoubleSide })
+    const sign = new THREE.MeshBasicMaterial({ map: markerTexture(route.ref, color), transparent: true, side: THREE.DoubleSide })
     const o = new THREE.Object3D()
     for (let i = 0; i < n; i++) for (const s of [0, 1]) {
       const m = 20 + i * 45
@@ -462,15 +450,54 @@ export async function createRideScene(host: HTMLElement, route: Route, resort: F
       pole.setMatrixAt(i * 2 + s, o.matrix)
       o.position.y = y + 1.9; o.updateMatrix()
       top.setMatrixAt(i * 2 + s, o.matrix)
-      if (s && i % 5 === 1 && route.ref) {
-        const b = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), sign)
-        b.position.set(x, y + 2.4, z)
+      if (s && i % 3 === 1) {
+        const b = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24), sign)
+        b.position.set(x, y + 2.7, z)
         b.lookAt(x - dx * 10, y + 2.6, z - dz * 10)
         scene.add(b)
       }
     }
     pole.castShadow = true
     scene.add(pole, top)
+
+    // tablica na dwóch słupkach, przodem do nadjeżdżającego
+    const post = new THREE.MeshStandardMaterial({ color: '#4a535d' })
+    const board = (m: number, side: number, lift: number, map: THREE.Texture) => {
+      const p = line.at(m)
+      const [dx, dz] = line.dir(m, 10)
+      const x = p.x - dz * side * 9, z = p.z + dx * side * 9, y = ground(x, z)
+      const g = new THREE.Group()
+      g.position.set(x, y, z)
+      g.rotation.y = Math.atan2(-dx, -dz)
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.75), new THREE.MeshBasicMaterial({ map, toneMapped: false }))
+      face.position.y = lift
+      g.add(face)
+      for (const k of [-2.3, 2.3]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, lift + 0.5, 6), post)
+        leg.position.set(k, (lift - 0.5) / 2, -0.09)
+        g.add(leg)
+      }
+      scene.add(g)
+    }
+
+    board(Math.min(32, line.length / 3), 1, 2.4, boardTexture(route.ref, color, routeTitle(route),
+      [DIFF[route.difficulty], km(line.length)].filter(Boolean).join(' · ')))
+
+    const others = buildRoutes(resort, route.resortId)
+      .filter((r) => (r.ref || r.name) && !(r.ref === route.ref && r.name === route.name))
+      .map((r) => ({
+        label: routeTitle(r), ref: r.ref, color: DIFF_HEX[r.difficulty] ?? DIFF_HEX.unknown,
+        pts: r.coords.map((q) => terrain.local(q[0], q[1])),
+      }))
+    // rozjazdy blisko siebie po tej samej stronie: tablice jedna nad drugą
+    const placed: { m: number; side: number }[] = []
+    for (const e of findExits(line.pts, line.step, others)) {
+      const level = placed.filter((q) => q.side === e.side && e.m - q.m < 40).length
+      if (level > 2) continue
+      placed.push(e)
+      board(Math.max(0, e.m - 12), e.side, 2.4 + level * 1.85,
+        boardTexture(e.trail.ref, e.trail.color, e.trail.label, e.side > 0 ? 'w prawo →' : '← w lewo'))
+    }
   }
 
   // ── postać, ślad i śnieg spod krawędzi ──
