@@ -49,6 +49,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // bez 0/O, 1/I/L
 const MAX_MEMBERS = 50
 const MAX_GROUPS_PER_DEVICE = 20
 const ACTIVE_MS = 15 * 60 * 1000
+const POS_TTL_MS = 24 * 3600_000 // pozycja bez aktualizacji dłużej niż tyle jest kasowana
 const MAX_VALID_DAYS = 182 // aplikacja pozwala na 180; zapas na strefy czasowe
 
 const str = (v: unknown, min: number, max: number, field: string) => {
@@ -176,7 +177,21 @@ export class GroupDO extends DurableObject<Env> {
   private member(userId: string) {
     return this.members().find((m) => m.user_id === userId) ?? null
   }
+  /** Kasuje pozycje starsze niż doba i zdejmuje je z otwartych map. */
+  private purgePositions() {
+    const cutoff = new Date(Date.now() - POS_TTL_MS).toISOString()
+    const old = this.sql.exec<{ user_id: string }>('DELETE FROM positions WHERE recorded_at <= ? RETURNING user_id', cutoff).toArray()
+    for (const { user_id } of old) this.broadcast({ type: 'unpos', user_id })
+  }
+  /** Jeden budzik na dwie sprawy: najstarszą pozycję i koniec grupy — co wypada wcześniej. */
+  private async schedule() {
+    const g = this.group()
+    if (!g) return
+    const oldest = this.sql.exec<{ t: string | null }>('SELECT min(recorded_at) AS t FROM positions').one().t
+    await this.ctx.storage.setAlarm(Math.min(Date.parse(g.expires_at), oldest ? Date.parse(oldest) + POS_TTL_MS : Infinity))
+  }
   private positions(): Position[] {
+    this.purgePositions()
     const gid = this.group()?.id ?? ''
     return this.sql.exec<Omit<Position, 'group_id'>>('SELECT * FROM positions').toArray().map((p) => ({ ...p, group_id: gid }))
   }
@@ -243,7 +258,7 @@ export class GroupDO extends DurableObject<Env> {
       role: me.role, member_count: members.length, active_count: active }
   }
 
-  postPosition(userId: string, p: Record<string, unknown>) {
+  async postPosition(userId: string, p: Record<string, unknown>) {
     if (!this.alive()) throw new Error('not_member')
     const me = this.member(userId)
     if (!me) throw new Error('not_member')
@@ -252,6 +267,7 @@ export class GroupDO extends DurableObject<Env> {
     if (lat === null || lon === null) throw new Error('bad_position')
     const t = typeof p.recorded_at === 'string' && !Number.isNaN(Date.parse(p.recorded_at))
       ? new Date(Math.min(Date.parse(p.recorded_at), Date.now())).toISOString() : new Date().toISOString()
+    if (Date.parse(t) <= Date.now() - POS_TTL_MS) return // zaległa sprzed ponad doby
     const row: Position = {
       group_id: this.group()!.id, user_id: userId, lat, lon,
       accuracy: num(p.accuracy, 0, 100000), speed: num(p.speed, 0, 200), heading: num(p.heading, 0, 360), recorded_at: t,
@@ -259,6 +275,7 @@ export class GroupDO extends DurableObject<Env> {
     this.sql.exec('INSERT OR REPLACE INTO positions VALUES (?, ?, ?, ?, ?, ?, ?)',
       userId, row.lat, row.lon, row.accuracy, row.speed, row.heading, row.recorded_at)
     this.broadcast({ type: 'pos', position: row })
+    await this.schedule()
   }
 
   async action(userId: string, a: Action): Promise<Record<string, unknown>> {
@@ -294,7 +311,7 @@ export class GroupDO extends DurableObject<Env> {
         if (!owner) throw new Error('not_owner')
         const expires = new Date(validUntil(a.until))
         this.setMeta('expires_at', expires.toISOString())
-        await this.ctx.storage.setAlarm(expires.getTime()) // alarm kasuje grupę — musi iść za datą
+        await this.schedule() // budzik kasuje grupę — musi iść za datą
         this.broadcast({ type: 'group', group: this.group() })
         return {}
       }
@@ -331,7 +348,11 @@ export class GroupDO extends DurableObject<Env> {
     this.schema() // obiekt żyje dalej w pamięci — puste tabele zamiast błędów „no such table”
   }
 
-  async alarm() { await this.wipe() }
+  async alarm() {
+    if (!this.alive()) return this.wipe()
+    this.purgePositions()
+    await this.schedule()
+  }
 
   // ── WebSocket (Worker przekazuje żądanie z nagłówkiem x-user) ──
   async fetch(req: Request): Promise<Response> {
@@ -356,7 +377,7 @@ export class GroupDO extends DurableObject<Env> {
     let msg: Record<string, unknown>
     try { msg = JSON.parse(typeof message === 'string' ? message : new TextDecoder().decode(message)) } catch { return }
     if (msg.type === 'pos') {
-      try { this.postPosition(userId, msg) } catch (e) {
+      try { await this.postPosition(userId, msg) } catch (e) {
         if ((e as Error).message === 'not_member') { ws.close(4404, 'not_member') }
       }
     } else if (msg.type === 'ping') {

@@ -103,6 +103,10 @@ wybór zapamiętany na telefonie, kurtka w kolorze z grupy), pauza, prędkość 
 
 Wysokości: Terrain Tiles (Mapzen, AWS Open Data). Dane tras © OpenStreetMap contributors (ODbL). Podkład OpenFreeMap, teren Mapterhorn.
 
+## Pozycje
+Serwer trzyma tylko ostatnią pozycję każdej osoby. Znika po „Pauzie”, wyjściu z grupy, jej końcu
+albo po 24 godzinach bez aktualizacji.
+
 ## Limity darmowego planu Cloudflare
 100 000 żądań Workera dziennie; wiadomości WebSocket do Durable Objects liczą się 20:1.
 10 osób wysyłających pozycję co 10 s przez cały dzień to ok. 1–2% limitu. Nic nie usypia.
