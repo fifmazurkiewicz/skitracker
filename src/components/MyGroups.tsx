@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import type { ResortMeta } from '../types'
 
@@ -9,10 +9,18 @@ export type MyGroup = {
 
 export function useMyGroups() {
   const [groups, setGroups] = useState<MyGroup[] | null>(null)
-  useEffect(() => {
-    api<MyGroup[]>('/api/my-groups').then(setGroups).catch(() => setGroups([]))
+  // bez zasięgu zostaje ostatnia znana lista
+  const reload = useCallback(() => {
+    api<MyGroup[]>('/api/my-groups').then(setGroups).catch(() => setGroups((old) => old ?? []))
   }, [])
-  return groups
+  useEffect(() => {
+    reload()
+    // powrót z innej aplikacji (np. po wysłaniu zaproszenia)
+    const back = () => { if (!document.hidden) reload() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [reload])
+  return { groups, reload }
 }
 
 const plural = (n: number) => (n === 1 ? 'osoba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'osoby' : 'osób')

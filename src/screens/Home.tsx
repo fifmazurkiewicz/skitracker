@@ -5,6 +5,7 @@ import { loadResortIndex } from '../lib/resorts'
 import { isNative } from '../lib/platform'
 import InviteCard from '../components/InviteCard'
 import RiderPicker from '../components/RiderPicker'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import MyGroups, { useMyGroups } from '../components/MyGroups'
 import type { ResortMeta } from '../types'
 
@@ -27,7 +28,21 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
   const [nameErr, setNameErr] = useState(false)
   const [created, setCreated] = useState<{ id: string; code: string; name: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const myGroups = useMyGroups()
+  const { groups: myGroups, reload: reloadGroups } = useMyGroups()
+  const { pull, ready } = usePullToRefresh()
+  const spinner = pull > 0 && (
+    <div className={`pull ${ready ? 'ready' : ''}`} style={{ transform: `translate(-50%, ${pull}px)` }} aria-hidden="true">↻</div>
+  )
+
+  /** Dotknięcie „Ski Tracker”: z powrotem na stronę główną z listą grup. */
+  function goHome() {
+    history.replaceState(null, '', location.pathname)
+    setCreated(null); setTab('join'); setCode(''); setGroupName(''); setErr(null)
+    reloadGroups()
+    scrollTo(0, 0)
+  }
+
+  const groupList = myGroups && myGroups.length > 0 && <MyGroups groups={myGroups} resorts={resorts} onOpen={onOpen} />
 
   useEffect(() => {
     loadResortIndex().then((r) => { setResorts(r); if (r[0]) setResortId(r[0].id) }).catch(() => setResorts([]))
@@ -64,7 +79,8 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
   if (created) {
     return (
       <div className="home">
-        <Hero compact />
+        {spinner}
+        <Hero compact onHome={goHome} />
         <div className="home-body">
           <section className="card center-text">
             <h2>Grupa „{created.name}” gotowa</h2>
@@ -80,11 +96,12 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
 
   return (
     <div className="home">
-      <Hero />
+      {spinner}
+      <Hero onHome={goHome} />
       <div className="home-body">
-        {myGroups && myGroups.length > 0 && !joinParam && (
+        {groupList && !joinParam && (
           <>
-            <MyGroups groups={myGroups} resorts={resorts} onOpen={onOpen} />
+            {groupList}
             <p className="section-label">Dołącz do kolejnej grupy lub utwórz nową</p>
           </>
         )}
@@ -157,6 +174,9 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
 
         {err && <p className="error" role="alert">{err}</p>}
 
+        {/* przy zaproszeniu najpierw formularz, ale własne grupy nadal są pod ręką */}
+        {joinParam && groupList}
+
         <p className="hint">
           {isNative
             ? 'Po dołączeniu zezwól na lokalizację „Zawsze” i na powiadomienia — wtedy pozycja wysyła się też przy zablokowanym ekranie.'
@@ -167,7 +187,7 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
   )
 }
 
-function Hero({ compact = false }: { compact?: boolean }) {
+function Hero({ compact = false, onHome }: { compact?: boolean; onHome: () => void }) {
   return (
     <header className={`hero ${compact ? 'compact' : ''}`}>
       <svg className="hero-art" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -180,7 +200,7 @@ function Hero({ compact = false }: { compact?: boolean }) {
         <circle cx="214" cy="80" r="6" fill="#f2c12e" stroke="#fff" strokeWidth="2.5" />
       </svg>
       <div className="hero-text">
-        <h1>Ski Tracker</h1>
+        <h1><button className="hero-home" onClick={onHome}>Ski Tracker</button></h1>
         {!compact && <p>Cała ekipa na jednej mapie stoku</p>}
       </div>
     </header>
