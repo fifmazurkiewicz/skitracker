@@ -4,9 +4,14 @@ export type SnapInfo = { text: string; kind: 'run' | 'lift'; distance: number }
 
 type Seg = { ax: number; ay: number; bx: number; by: number; f: number }
 
-const DIFF: Record<string, string> = {
+export const DIFF: Record<string, string> = {
   novice: 'zielona', easy: 'niebieska', intermediate: 'czerwona',
   advanced: 'czarna', expert: 'czarna (ekspert)', freeride: 'freeride',
+}
+/** Kolory tras: mapa, wyszukiwarka i karta trasy. */
+export const DIFF_HEX: Record<string, string> = {
+  novice: '#2e9e44', easy: '#2266e0', intermediate: '#d42a2a',
+  advanced: '#111111', expert: '#111111', freeride: '#f08c00', unknown: '#7a7a7a',
 }
 const LIFT: Record<string, string> = {
   gondola: 'Gondola', cable_car: 'Kolej linowa', chair_lift: 'Krzesełko',

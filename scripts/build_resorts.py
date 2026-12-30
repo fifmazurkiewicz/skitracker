@@ -19,6 +19,8 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+from elevation import add_elevation
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "scripts" / "resorts.json"
 OUT = ROOT / "public" / "resorts"
@@ -133,6 +135,10 @@ def main() -> None:
             continue
         print(f"→ {r['name']}")
         feats = to_features(query(r["bbox"]))
+        try:
+            add_elevation(feats)
+        except Exception as err:  # noqa: BLE001
+            print(f"  bez wysokości: {err}", file=sys.stderr)  # aplikacja działa też bez nich
         runs = sum(f["properties"]["kind"] == "run" for f in feats)
         lifts = len(feats) - runs
         fc = {"type": "FeatureCollection",
@@ -142,6 +148,7 @@ def main() -> None:
         w, s, e, n = r["bbox"]
         index[r["id"]] = {
             "id": r["id"], "name": r["name"], "country": r["country"],
+            "region": r["region"], "area": r["area"],
             "bbox": r["bbox"], "center": [round((w + e) / 2, 5), round((s + n) / 2, 5)],
             "file": f"{r['id']}.geojson", "version": date.today().isoformat(),
             "runs": runs, "lifts": lifts,
@@ -153,7 +160,8 @@ def main() -> None:
     for r in resorts:
         if r["id"] not in index:
             w, s, e, n = r["bbox"]
-            index[r["id"]] = {"id": r["id"], "name": r["name"], "country": r["country"], "bbox": r["bbox"],
+            index[r["id"]] = {"id": r["id"], "name": r["name"], "country": r["country"],
+                              "region": r["region"], "area": r["area"], "bbox": r["bbox"],
                               "center": [round((w + e) / 2, 5), round((s + n) / 2, 5)],
                               "file": f"{r['id']}.geojson", "version": None}
     order = [r["id"] for r in resorts]

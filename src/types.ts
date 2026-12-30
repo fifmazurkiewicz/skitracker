@@ -31,6 +31,8 @@ export type ResortMeta = {
   id: string
   name: string
   country: string
+  region?: string
+  area?: string
   bbox: [number, number, number, number]
   center: [number, number]
   file: string

@@ -4,7 +4,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import { api, errorText } from '../lib/api'
 import { loadResort, loadResortIndex } from '../lib/resorts'
-import { Snapper } from '../lib/snap'
+import { DIFF_HEX, Snapper } from '../lib/snap'
 import { ago, STALE_MS } from '../lib/geo'
 import { storage } from '../lib/storage'
 import { isNative } from '../lib/platform'
@@ -14,9 +14,13 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { usePositionSender } from '../hooks/usePositionSender'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useNow } from '../hooks/useNow'
+import { useRide } from '../hooks/useRide'
+import { buildRoutes, type Route } from '../lib/routes'
 import type { ResortMeta } from '../types'
 import Sheet from '../components/Sheet'
 import InviteCard from '../components/InviteCard'
+import RouteSearch from '../components/RouteSearch'
+import { RidePanel, RouteCard } from '../components/RouteCard'
 import { BASE_STYLES, DEM_SOURCE, FONT, FONT_BOLD, hillshadeBefore, styleFor, type BaseStyle } from '../lib/mapStyles'
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -51,9 +55,22 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   const baseRef = useRef(base)
   const is3dRef = useRef(is3d)
 
-  const activeResortId = resortId ?? group?.resort_id ?? null
+  // przeglądanie tras: trasa z innego ośrodka zmienia mapę tylko do zamknięcia karty
+  const [searching, setSearching] = useState(false)
+  const [picked, setPicked] = useState<Route | null>(null)
+  const [riding, setRiding] = useState(false)
+  const ridingRef = useRef(false)
+  ridingRef.current = riding
+  const ride = useRide(mapReady ? map.current : null, riding ? picked : null)
+
+  const homeResortId = resortId ?? group?.resort_id ?? null
+  const activeResortId = picked?.resortId ?? homeResortId
   const meta = resorts.find((r) => r.id === activeResortId) ?? null
   const snapper = useMemo(() => (resortData && meta ? new Snapper(resortData, meta.center) : null), [resortData, meta])
+
+  const routes = useMemo(() => (resortData && meta ? buildRoutes(resortData, meta.id) : []), [resortData, meta])
+  const routesRef = useRef(routes)
+  routesRef.current = routes
 
   // ── dane ośrodka ──
   useEffect(() => { loadResortIndex().then(setResorts).catch(() => setResorts([])) }, [])
@@ -96,9 +113,18 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     m.once('idle', collapseAttrib)
     // style.load: po starcie i po każdym setStyle — dokładamy nasze warstwy od nowa
     m.on('style.load', () => {
-      addOverlay(m, baseRef.current, is3dRef.current)
+      addOverlay(m, baseRef.current, is3dRef.current || ridingRef.current)
       setMapReady(true)
       setStyleGen((g) => g + 1)
+    })
+    // dotknięcie trasy (z zapasem na palec) otwiera jej kartę
+    m.on('click', (e) => {
+      if (ridingRef.current || !m.getLayer('runs')) return
+      const { x, y } = e.point
+      const ids = m.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['runs', 'freeride'] })
+        .map((f) => Number(f.properties.osm_id))
+      const hit = ids.map((id) => routesRef.current.find((r) => r.osmIds.includes(id))).find(Boolean)
+      if (hit) setPicked(hit)
     })
     map.current = m
     return () => { m.remove(); map.current = null; setMapReady(false) }
@@ -127,16 +153,41 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     }
   }, [is3d, mapReady])
 
+  // przejazd zawsze w 3D, bez zmiany zapisanego ustawienia
+  useEffect(() => {
+    const m = map.current
+    if (!riding || is3d || !m) return
+    if (m.getSource('terrain')) m.setTerrain({ source: 'terrain', exaggeration: 1.2 })
+    return () => { if (m.getSource('terrain')) m.setTerrain(null) }
+  }, [riding, is3d])
+
+  // wybrana trasa: podświetlenie i kadr
+  useEffect(() => {
+    if (!mapReady) return
+    ;(map.current?.getSource('picked') as GeoJSONSource | undefined)?.setData(picked
+      ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: picked.coords } }
+      : EMPTY)
+  }, [mapReady, styleGen, picked])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !picked || riding) return
+    const b = new maplibregl.LngLatBounds()
+    picked.coords.forEach((c) => b.extend([c[0], c[1]]))
+    m.fitBounds(b, { padding: { top: 140, bottom: 200, left: 50, right: 50 }, maxZoom: 15.5,
+      pitch: is3dRef.current ? 58 : 0, bearing: is3dRef.current ? m.getBearing() : 0, duration: 800 })
+  }, [picked, riding])
+
   useEffect(() => {
     const m = map.current
     if (!mapReady || !m) return
     ;(m.getSource('resort') as GeoJSONSource | undefined)?.setData(resortData ?? EMPTY)
     if (meta && fittedFor.current !== meta.id) {
       fittedFor.current = meta.id
+      if (picked) return // kadr ustawia wybrana trasa
       const [w, s, e, n] = meta.bbox
       m.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0 })
     }
-  }, [mapReady, styleGen, resortData, meta])
+  }, [mapReady, styleGen, resortData, meta, picked])
 
   // ── członkowie na mapie ──
   const rows = useMemo(() => members.map((m) => {
@@ -174,7 +225,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   // po otwarciu mapy: raz przybliż do ekipy (jeśli ktoś ma pozycję), zamiast całego ośrodka
   const autoFitted = useRef(false)
   useEffect(() => {
-    if (autoFitted.current || !mapReady || !map.current) return
+    if (autoFitted.current || !mapReady || !map.current || picked) return
     const pts = members
       .filter((m) => m.sharing && positions[m.user_id] && Date.now() - new Date(positions[m.user_id].recorded_at).getTime() < 3 * 3600_000)
       .map((m) => [positions[m.user_id].lon, positions[m.user_id].lat] as [number, number])
@@ -183,7 +234,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     const b = new maplibregl.LngLatBounds(pts[0], pts[0])
     pts.forEach((p) => b.extend(p))
     map.current.fitBounds(b, { padding: { top: 140, bottom: 190, left: 50, right: 50 }, maxZoom: 15, duration: 0 })
-  }, [mapReady, styleGen, members, positions])
+  }, [mapReady, styleGen, members, positions, picked])
 
   // ── akcje ──
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2500) }
@@ -227,6 +278,8 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     map.current.fitBounds(b, { padding: { top: 140, bottom: 190, left: 50, right: 50 }, maxZoom: 15.5 })
   }
 
+  const pickRoute = (r: Route) => { setSearching(false); setPicked(r) }
+
   const changeResort = (id: string) => {
     storage.set(`skitracker.resort.${groupId}`, id)
     setResortId(id)
@@ -257,35 +310,44 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
       <div ref={mapEl} className="map" />
 
       <header className="topbar">
-        <div className="title-row">
+        {!riding && <div className="title-row">
           <button className="back" onClick={onExit} aria-label="Moje grupy">‹</button>
           <button className="title" onClick={() => setSheet(true)} aria-label="Grupa i zaproszenie">
           <strong>{group?.name ?? '…'}</strong>
           <small>{meta?.name ?? ' '}</small>
           </button>
-        </div>
+          <button className="back" onClick={() => setSearching(true)} disabled={!resorts.length} aria-label="Szukaj trasy">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" />
+            </svg>
+          </button>
+        </div>}
         <div className="seg" role="group" aria-label="Wygląd mapy">
           {BASE_STYLES.map((b) => (
             <button key={b.id} className={base === b.id ? 'on' : ''} onClick={() => setBase(b.id)}>{b.label}</button>
           ))}
-          <button className={is3d ? 'on' : ''} onClick={() => setIs3d(!is3d)} aria-pressed={is3d}>3D</button>
+          {!riding && <button className={is3d ? 'on' : ''} onClick={() => setIs3d(!is3d)} aria-pressed={is3d}>3D</button>}
         </div>
       </header>
 
-      <div className="banners">
+      {!riding && <div className="banners">
         {isSim && <div className="banner">Tryb symulacji — pozycja jedzie po trasie (wyłącz: dodaj ?sim=0 do adresu)</div>}
         {meta && !meta.version && <div className="banner">Trasy dla tego ośrodka nie są jeszcze pobrane.</div>}
         {gpsError && <div className="banner warn">{gpsError}</div>}
         {loaded && !connected && <div className="banner warn">Łączę z serwerem… (słaby zasięg?)</div>}
         {sharing && offline && connected && <div className="banner warn">Brak zasięgu — wyślę pozycję, gdy wróci sieć</div>}
-      </div>
+      </div>}
       {toast && <div className="toast" role="status">{toast}</div>}
 
-      {pos && (
+      {pos && !picked && (
         <button className="fab" onClick={() => flyTo(pos.lon, pos.lat)} aria-label="Pokaż moją pozycję">◎</button>
       )}
 
-      <section className="dock">
+      {picked && (riding
+        ? <RidePanel route={picked} ride={ride} onClose={() => setRiding(false)} />
+        : <RouteCard route={picked} area={meta?.area ?? meta?.name ?? ''} onRide={() => setRiding(true)} onClose={() => setPicked(null)} />)}
+
+      {!picked && <section className="dock">
         <div className="dock-me">
           <button className={`share ${sharing ? 'on' : ''}`} onClick={toggleSharing} aria-pressed={sharing}>
             <span className="led" />{sharing ? 'Udostępniam' : 'Pauza'}
@@ -325,7 +387,9 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
           )}
           {others.length > 0 && <button className="show-all" onClick={showAll}>⌖ Pokaż wszystkich</button>}
         </div>
-      </section>
+      </section>}
+
+      {searching && <RouteSearch resorts={resorts} resortId={activeResortId} onPick={pickRoute} onClose={() => setSearching(false)} />}
 
       {sheet && group && (
         <Sheet title={group.name} onClose={() => setSheet(false)}>
@@ -334,7 +398,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
 
           <label className="field">
             <span>Ośrodek na mapie</span>
-            <select value={activeResortId ?? ''} onChange={(e) => changeResort(e.target.value)}>
+            <select value={homeResortId ?? ''} onChange={(e) => changeResort(e.target.value)}>
               {resorts.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </label>
@@ -368,8 +432,8 @@ export function addOverlay(m: MLMap, base: BaseStyle, is3d: boolean) {
   const halo = light ? '#ffffff' : 'rgba(0,0,0,.75)'
   const ink = light ? '#1d2127' : '#ffffff'
   const DIFF_COLOR: maplibregl.ExpressionSpecification = ['match', ['get', 'difficulty'],
-    'novice', '#2e9e44', 'easy', '#2266e0', 'intermediate', '#d42a2a',
-    'advanced', '#111111', 'expert', '#111111', 'freeride', '#f08c00', '#7a7a7a']
+    'novice', DIFF_HEX.novice, 'easy', DIFF_HEX.easy, 'intermediate', DIFF_HEX.intermediate,
+    'advanced', DIFF_HEX.advanced, 'expert', DIFF_HEX.expert, 'freeride', DIFF_HEX.freeride, DIFF_HEX.unknown]
   const isRun: maplibregl.ExpressionSpecification = ['==', ['get', 'kind'], 'run']
   const isLine: maplibregl.ExpressionSpecification = ['==', ['geometry-type'], 'LineString']
   const isArea: maplibregl.ExpressionSpecification = ['==', ['geometry-type'], 'Polygon']
@@ -398,6 +462,10 @@ export function addOverlay(m: MLMap, base: BaseStyle, is3d: boolean) {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': DIFF_COLOR, 'line-opacity': 0.22,
       'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 12], 'line-blur': 2 } })
+  m.addSource('picked', { type: 'geojson', data: EMPTY })
+  m.addLayer({ id: 'picked', type: 'line', source: 'picked',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#ffc400', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 15, 13, 17, 20] } })
   m.addLayer({ id: 'runs-casing', type: 'line', source: 'resort', filter: ['all', isRun, isLine],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': halo, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 15, 5.5] } })

@@ -3,6 +3,8 @@
     "id": "szczyrk",
     "name": "Szczyrk (SMR + COS Skrzyczne)",
     "country": "PL",
+    "region": "Beskid Śląski",
+    "area": "Szczyrk",
     "bbox": [
       18.98,
       49.66,
@@ -14,7 +16,7 @@
       49.695
     ],
     "file": "szczyrk.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 35,
     "lifts": 31
   },
@@ -22,6 +24,8 @@
     "id": "snow-space-salzburg",
     "name": "Ski amadé – Snow Space Salzburg (Flachau, Wagrain, St. Johann)",
     "country": "AT",
+    "region": "Ski amadé",
+    "area": "Flachau – Wagrain – St. Johann",
     "bbox": [
       13.25,
       47.27,
@@ -33,7 +37,7 @@
       47.335
     ],
     "file": "snow-space-salzburg.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 330,
     "lifts": 69
   },
@@ -41,6 +45,8 @@
     "id": "schladming-dachstein",
     "name": "Ski amadé – Schladming-Dachstein",
     "country": "AT",
+    "region": "Ski amadé",
+    "area": "Schladming-Dachstein",
     "bbox": [
       13.55,
       47.33,
@@ -52,7 +58,7 @@
       47.38
     ],
     "file": "schladming-dachstein.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 335,
     "lifts": 68
   },
@@ -60,6 +66,8 @@
     "id": "gastein",
     "name": "Ski amadé – Gastein",
     "country": "AT",
+    "region": "Ski amadé",
+    "area": "Gastein",
     "bbox": [
       13.03,
       47.04,
@@ -71,7 +79,7 @@
       47.12
     ],
     "file": "gastein.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 203,
     "lifts": 31
   },
@@ -79,6 +87,8 @@
     "id": "hochkoenig",
     "name": "Ski amadé – Hochkönig",
     "country": "AT",
+    "region": "Ski amadé",
+    "area": "Hochkönig",
     "bbox": [
       13.0,
       47.37,
@@ -90,7 +100,7 @@
       47.415
     ],
     "file": "hochkoenig.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 149,
     "lifts": 16
   },
@@ -98,6 +108,8 @@
     "id": "grossarltal",
     "name": "Ski amadé – Großarltal",
     "country": "AT",
+    "region": "Ski amadé",
+    "area": "Großarltal",
     "bbox": [
       13.12,
       47.19,
@@ -109,7 +121,7 @@
       47.245
     ],
     "file": "grossarltal.geojson",
-    "version": "2026-12-16",
+    "version": "2026-12-30",
     "runs": 165,
     "lifts": 20
   }

@@ -74,7 +74,14 @@ Na telefonie: lokalizacja „Zezwalaj zawsze”, powiadomienia, bez optymalizacj
 - Lista i obszary: `scripts/resorts.json` — dodaj ośrodek i uruchom `npm run resorts <id>`.
 - Paczki: `public/resorts/<id>.geojson` + `index.json` (wersja = data). Telefony pobierają nowe po deployu.
 
-Dane tras © OpenStreetMap contributors (ODbL). Podkład OpenFreeMap, teren Mapterhorn.
+- `region` i `area` w `resorts.json` układają wyszukiwarkę tras (region → ośrodek → trasa).
+- Wysokości punktów dopisuje `scripts/elevation.py` (uruchamia się sam przy pobieraniu tras).
+
+## Podgląd trasy
+Dotknij trasy na mapie albo znajdź ją lupą → **Zobacz na żywo**: kamera przejeżdża trasę w 3D,
+z pauzą, prędkością 1×/2×/4× i profilem wysokości. Odcinki OSM o tej samej nazwie i numerze łączy `src/lib/routes.ts`.
+
+Wysokości: Terrain Tiles (Mapzen, AWS Open Data). Dane tras © OpenStreetMap contributors (ODbL). Podkład OpenFreeMap, teren Mapterhorn.
 
 ## Limity darmowego planu Cloudflare
 100 000 żądań Workera dziennie; wiadomości WebSocket do Durable Objects liczą się 20:1.

@@ -229,3 +229,33 @@ button.icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
   .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
   .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); }
 }
+
+/* ── Trasy: karta, przejazd, wyszukiwarka ── */
+.topbar .back { display: grid; place-items: center; }
+.route-card { padding-left: 14px; padding-right: 14px; }
+.route-head { display: flex; align-items: center; gap: 12px; }
+.route-badge {
+  flex: none; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px; display: grid; place-items: center;
+  color: #fff; font-size: 13px; font-weight: 700; border: 2px solid var(--ring-bg); box-shadow: 0 0 0 1px var(--field-border);
+}
+.route-title { flex: 1; display: grid; gap: 2px; text-align: left; }
+.route-title strong { font-size: 16px; overflow-wrap: anywhere; }
+.route-title small { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ride-track { display: grid; }
+.profile { width: 100%; height: 44px; display: block; }
+.profile polygon { fill: color-mix(in srgb, var(--accent) 28%, transparent); }
+.profile line { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ride-track input { padding: 0; margin: 0; height: 28px; border: 0; background: none; accent-color: var(--accent); }
+.ride-controls { display: flex; gap: 10px; align-items: center; }
+.ride-controls > .primary { flex: 1; }
+.ride-controls .seg { box-shadow: none; background: var(--surface-2); }
+.ride-controls .seg button { padding: 9px 13px; }
+.rider {
+  width: 22px; height: 22px; border-radius: 50%; background: #ffc400; border: 4px solid #fff;
+  box-shadow: 0 0 0 2px #1d2127, 0 3px 8px rgba(0, 0, 0, .4);
+}
+.route-list { list-style: none; margin: 0; padding: 0; }
+.route-list button {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 0; background: none;
+  border-top: 1px solid var(--line); border-radius: 0;
+}
