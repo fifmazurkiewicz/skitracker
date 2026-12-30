@@ -49,6 +49,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // bez 0/O, 1/I/L
 const MAX_MEMBERS = 50
 const MAX_GROUPS_PER_DEVICE = 20
 const ACTIVE_MS = 15 * 60 * 1000
+const MAX_VALID_DAYS = 182 // aplikacja pozwala na 180; zapas na strefy czasowe
 
 const str = (v: unknown, min: number, max: number, field: string) => {
   if (typeof v !== 'string') throw new ApiError(`bad_${field}`)
@@ -127,7 +128,7 @@ export class CodesDO extends DurableObject<Env> {
 
 // ───────────────────────────────── GroupDO ──────────────────────────────────
 
-type InitArgs = { id: string; code: string; name: string; resortId: string; ownerId: string; ownerName: string; days: number }
+type InitArgs = { id: string; code: string; name: string; resortId: string; ownerId: string; ownerName: string; until: number }
 export type Action =
   | { type: 'sharing'; value: boolean }
   | { type: 'rename'; name: string }
@@ -135,6 +136,7 @@ export type Action =
   | { type: 'kick'; userId: string }
   | { type: 'leave' }
   | { type: 'end' }
+  | { type: 'validity'; until: unknown }
 
 export class GroupDO extends DurableObject<Env> {
   sql: SqlStorage
@@ -197,7 +199,7 @@ export class GroupDO extends DurableObject<Env> {
   // ── RPC z Workera ──
   async init(a: InitArgs) {
     if (this.group()) throw new Error('exists')
-    const expires = new Date(Date.now() + Math.min(Math.max(a.days, 1), 30) * 86400_000)
+    const expires = new Date(a.until)
     this.setMeta('id', a.id); this.setMeta('code', a.code); this.setMeta('name', a.name)
     this.setMeta('resort_id', a.resortId); this.setMeta('owner_id', a.ownerId); this.setMeta('expires_at', expires.toISOString())
     this.sql.exec('INSERT INTO members VALUES (?, ?, ?, ?, 1, ?)', a.ownerId, a.ownerName, COLORS[0], 'owner', Date.now())
@@ -286,6 +288,14 @@ export class GroupDO extends DurableObject<Env> {
         if (!owner) throw new Error('not_owner')
         if (a.userId === userId) throw new Error('bad_user')
         await this.removeMember(a.userId, 'kicked')
+        return {}
+      }
+      case 'validity': {
+        if (!owner) throw new Error('not_owner')
+        const expires = new Date(validUntil(a.until))
+        this.setMeta('expires_at', expires.toISOString())
+        await this.ctx.storage.setAlarm(expires.getTime()) // alarm kasuje grupę — musi iść za datą
+        this.broadcast({ type: 'group', group: this.group() })
         return {}
       }
       case 'leave':
@@ -387,6 +397,13 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 const slug = (s: string) => s.toLowerCase().replace(/ł/g, 'l').replace(/ß/g, 'ss').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '')
 
+/** Chwila wygaśnięcia grupy: w przyszłości i nie dalej niż MAX_VALID_DAYS. */
+function validUntil(v: unknown): number {
+  const at = typeof v === 'string' ? Date.parse(v) : NaN
+  if (!(at > Date.now() && at < Date.now() + MAX_VALID_DAYS * 86400_000)) throw new ApiError('bad_until')
+  return at
+}
+
 /** Sprawdza zgłoszony ośrodek. Te same granice sprawdza potem scripts/add_resort.py. */
 function newResort(b: Record<string, unknown>): NewResort {
   const text = (v: unknown, field: string) => {
@@ -421,10 +438,11 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const name = str(b.name || 'Wyjazd', 1, 60, 'name')
     const resortId = str(b.resortId, 1, 64, 'resort')
     const ownerName = str(b.displayName, 1, 30, 'display_name')
-    const days = num(b.days, 1, 30) ?? 7
+    // starsza aplikacja (APK) wysyła liczbę dni zamiast daty
+    const until = b.until === undefined ? Date.now() + (num(b.days, 1, 30) ?? 7) * 86400_000 : validUntil(b.until)
     const id = crypto.randomUUID()
     const code = await codes().reserve(id)
-    await group(id).init({ id, code, name, resortId, ownerId: userId, ownerName, days })
+    await group(id).init({ id, code, name, resortId, ownerId: userId, ownerName, until })
     await device().addGroup(id)
     return json({ id, code })
   }

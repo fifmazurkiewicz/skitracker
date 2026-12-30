@@ -69,6 +69,7 @@ const ERRORS: Record<string, string> = {
   bad_name: 'Nazwa: 1–60 znaków',
   bad_code: 'Kod ma 6 znaków',
   wrong_password: 'Nieprawidłowe hasło',
+  bad_until: 'Wybierz datę od dziś, najdalej za 180 dni',
   too_many_attempts: 'Za dużo błędnych haseł. Spróbuj za godzinę',
   add_busy: 'Inny ośrodek właśnie się dodaje. Spróbuj, gdy skończy',
   add_daily_limit: 'Dziś dodano już 5 ośrodków. Spróbuj jutro',

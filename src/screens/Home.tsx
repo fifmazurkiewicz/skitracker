@@ -5,12 +5,13 @@ import { loadResortIndex } from '../lib/resorts'
 import { isNative } from '../lib/platform'
 import InviteCard from '../components/InviteCard'
 import RiderPicker from '../components/RiderPicker'
+import ValidityPicker from '../components/ValidityPicker'
+import { untilOf, type Validity } from '../lib/validity'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import MyGroups, { useMyGroups } from '../components/MyGroups'
 import type { ResortMeta } from '../types'
 
 const LS_NAME = 'skitracker.name'
-const DAYS = [3, 7, 14]
 
 type Tab = 'join' | 'create'
 
@@ -20,7 +21,7 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
   const [name, setName] = useState(() => storage.get(LS_NAME) ?? '')
   const [code, setCode] = useState(joinParam)
   const [groupName, setGroupName] = useState('')
-  const [days, setDays] = useState(7)
+  const [validity, setValidity] = useState<Validity>({ days: 7 })
   const [resorts, setResorts] = useState<ResortMeta[]>([])
   const [resortId, setResortId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -71,7 +72,7 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
   const create = () => run(async () => {
     const title = groupName.trim() || 'Wyjazd'
     const row = await api<{ id: string; code: string }>('/api/groups', {
-      name: title, resortId, displayName: name.trim(), days,
+      name: title, resortId, displayName: name.trim(), until: untilOf(validity),
     })
     setCreated({ ...row, name: title })
   })
@@ -161,14 +162,10 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
             </label>
             <div className="field">
               <span>Grupa ważna przez</span>
-              <div className="chips">
-                {DAYS.map((d) => (
-                  <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} dni</button>
-                ))}
-              </div>
+              <ValidityPicker value={validity} onChange={setValidity} />
               <small className="muted">Potem grupa i wszystkie pozycje znikają.</small>
             </div>
-            <button className="primary wide big" disabled={busy || !resortId} onClick={create}>{busy ? 'Tworzę…' : 'Utwórz grupę'}</button>
+            <button className="primary wide big" disabled={busy || !resortId || !untilOf(validity)} onClick={create}>{busy ? 'Tworzę…' : 'Utwórz grupę'}</button>
           </section>
         )}
 

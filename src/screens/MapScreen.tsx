@@ -19,6 +19,8 @@ import { addBadgeImages, badgePoints } from '../lib/badges'
 import type { ResortMeta } from '../types'
 import Sheet from '../components/Sheet'
 import InviteCard from '../components/InviteCard'
+import ValidityPicker from '../components/ValidityPicker'
+import { longDate, untilOf, type Validity } from '../lib/validity'
 import RouteSearch from '../components/RouteSearch'
 import { RideView, RouteCard } from '../components/RouteCard'
 import { BASE_STYLES, DEM_SOURCE, FONT, FONT_BOLD, hillshadeBefore, styleFor, type BaseStyle } from '../lib/mapStyles'
@@ -43,6 +45,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   const [resortId, setResortId] = useState<string | null>(() => storage.get(`skitracker.resort.${groupId}`))
   const [resortData, setResortData] = useState<FeatureCollection | null>(null)
   const [sheet, setSheet] = useState(false)
+  const [validity, setValidity] = useState<Validity | null>(null) // null = bez zmian
   const [toast, setToast] = useState<string | null>(null)
 
   const mapEl = useRef<HTMLDivElement>(null)
@@ -256,6 +259,14 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     if (await act({ type: 'rotate' })) flash('Nowy kod gotowy')
   }
 
+  async function saveValidity() {
+    const until = validity && untilOf(validity)
+    if (!until || !group) return
+    // skrócenie = wcześniejsze usunięcie grupy, więc pytamy
+    if (Date.parse(until) < Date.parse(group.expires_at) && !confirm(`Skrócić? Grupa i pozycje znikną po ${longDate(until)}.`)) return
+    if (await act({ type: 'validity', until })) { setValidity(null); flash('Zmieniono ważność grupy') }
+  }
+
   async function leave() {
     if (isOwner) {
       if (!confirm('Zakończyć grupę dla wszystkich? Pozycje zostaną usunięte.')) return
@@ -306,7 +317,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   const myWhere = pos && snapper ? snapper.nearest(pos.lon, pos.lat)?.text : null
   const others = rows.filter((r) => r.m.user_id !== userId)
   const shortWhere = (w: string | null) => (w ? w.replace(/ \(.*\)$/, '') : 'poza trasą')
-  const expires = group ? new Date(group.expires_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) : ''
+  const expires = group ? longDate(group.expires_at) : ''
 
   return (
     <div className="map-screen">
@@ -397,7 +408,17 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
       {sheet && group && (
         <Sheet title={group.name} onClose={() => setSheet(false)}>
           <InviteCard code={group.code} groupName={group.name} onMessage={flash} />
-          <p className="muted small center-text">Grupa wygasa {expires}.</p>
+          <div className="field">
+            <span>Grupa ważna do {expires}</span>
+            {isOwner && !validity && <button onClick={() => setValidity({ days: 30 })}>Zmień ważność</button>}
+            {isOwner && validity && (
+              <>
+                <ValidityPicker value={validity} onChange={setValidity} />
+                <button className="primary" disabled={!untilOf(validity)} onClick={saveValidity}>Zapisz</button>
+                <button className="link" onClick={() => setValidity(null)}>Anuluj</button>
+              </>
+            )}
+          </div>
 
           <label className="field">
             <span>Ośrodek na mapie</span>
