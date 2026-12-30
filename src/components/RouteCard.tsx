@@ -34,7 +34,7 @@ export function RouteCard({ route, area, onRide, onClose }: {
         <button className="icon" onClick={onClose} aria-label="Zamknij trasę">✕</button>
       </div>
       <RiderPicker />
-      <button className="primary big" onClick={onRide}>▶ Zobacz na żywo</button>
+      <button className="primary big" onClick={onRide}>▶ Zobacz zjazd</button>
     </section>
   )
 }

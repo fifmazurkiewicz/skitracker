@@ -90,7 +90,7 @@ Włączenie (raz):
 Ręcznie: wpis w `scripts/resorts.json`, potem `npm run resorts <id>` i `python3 scripts/build_terrain.py`.
 Aplikacja na Androida pobiera nowe ośrodki z serwera (`VITE_API_URL`), bez nowego APK.
 
-## Zjazd trasą („Zobacz na żywo”)
+## Zjazd trasą („Zobacz zjazd”)
 Dotknij trasy na mapie albo znajdź ją lupą. Widok zza pleców narciarza lub snowboardzisty (kobieta / mężczyzna,
 wybór zapamiętany na telefonie, kurtka w kolorze z grupy), pauza, prędkość 1×/2×/3× i przewijanie po profilu wysokości.
 - `src/lib/routes.ts` łączy odcinki OSM o tej samej nazwie i numerze w jedną trasę.

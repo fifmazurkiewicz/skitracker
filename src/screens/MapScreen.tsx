@@ -255,7 +255,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   }
 
   async function rotateCode() {
-    if (!confirm('Wygenerować nowy kod? Stary przestanie działać (obecni członkowie zostają).')) return
+    if (!confirm('Zrobić nowy kod? Stary przestanie działać, ale ekipa zostaje w grupie.')) return
     if (await act({ type: 'rotate' })) flash('Nowy kod gotowy')
   }
 
@@ -263,16 +263,16 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     const until = validity && untilOf(validity)
     if (!until || !group) return
     // skrócenie = wcześniejsze usunięcie grupy, więc pytamy
-    if (Date.parse(until) < Date.parse(group.expires_at) && !confirm(`Skrócić? Grupa i pozycje znikną po ${longDate(until)}.`)) return
-    if (await act({ type: 'validity', until })) { setValidity(null); flash('Zmieniono ważność grupy') }
+    if (Date.parse(until) < Date.parse(group.expires_at) && !confirm(`Na pewno skrócić? Po ${longDate(until)} grupa zniknie razem z pozycjami.`)) return
+    if (await act({ type: 'validity', until })) { setValidity(null); flash('Zapisane, nowa data ustawiona') }
   }
 
   async function leave() {
     if (isOwner) {
-      if (!confirm('Zakończyć grupę dla wszystkich? Pozycje zostaną usunięte.')) return
+      if (!confirm('Usunąć grupę u wszystkich? Pozycje też znikną.')) return
       if (!(await act({ type: 'end' }))) return
     } else {
-      if (!confirm('Opuścić grupę?')) return
+      if (!confirm('Na pewno wychodzisz z grupy?')) return
       if (!(await act({ type: 'leave' }))) return
     }
     onExit()
@@ -308,7 +308,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   if (notFound || (loaded && group && !me)) {
     return (
       <div className="center">
-        <p>Grupa wygasła albo nie jesteś już jej członkiem.</p>
+        <p>Tej grupy już nie ma albo Cię w niej nie ma.</p>
         <button onClick={onExit}>Wróć</button>
       </div>
     )
@@ -346,10 +346,10 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
 
       <div className="banners">
         {isSim && <div className="banner">Tryb symulacji — pozycja jedzie po trasie (wyłącz: dodaj ?sim=0 do adresu)</div>}
-        {meta && !meta.version && <div className="banner">Trasy dla tego ośrodka nie są jeszcze pobrane.</div>}
+        {meta && !meta.version && <div className="banner">Tras tego ośrodka jeszcze nie mamy.</div>}
         {gpsError && <div className="banner warn">{gpsError}</div>}
-        {loaded && !connected && <div className="banner warn">Łączę z serwerem… (słaby zasięg?)</div>}
-        {sharing && offline && connected && <div className="banner warn">Brak zasięgu — wyślę pozycję, gdy wróci sieć</div>}
+        {loaded && !connected && <div className="banner warn">Łączę się… słaby zasięg?</div>}
+        {sharing && offline && connected && <div className="banner warn">Nie ma zasięgu. Wyślę Twoją pozycję, jak wróci.</div>}
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}
 
@@ -364,7 +364,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
       {!picked && <section className="dock">
         <div className="dock-me">
           <button className={`share ${sharing ? 'on' : ''}`} onClick={toggleSharing} aria-pressed={sharing}>
-            <span className="led" />{sharing ? 'Udostępniam' : 'Pauza'}
+            <span className="led" />{sharing ? 'Widać Cię' : 'Ukrywasz się'}
           </button>
           <p className="me-status">
             {myWhere ? shortWhere(myWhere) : pos ? 'Poza trasą' : 'Szukam GPS…'}
@@ -388,7 +388,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
               <span className="chip-text">
                 <strong>{m.display_name}</strong>
                 <small>
-                  {!m.sharing ? 'pauza' : !p ? 'brak pozycji'
+                  {!m.sharing ? 'ukrywa się' : !p ? 'nie wiemy gdzie'
                     : `${shortWhere(where)} · ${ago(p.recorded_at, now)}${p.speed && p.speed > 1.5 ? ` · ${Math.round(p.speed * 3.6)} km/h` : ''}`}
                 </small>
               </span>
@@ -409,8 +409,8 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
         <Sheet title={group.name} onClose={() => setSheet(false)}>
           <InviteCard code={group.code} groupName={group.name} onMessage={flash} />
           <div className="field">
-            <span>Grupa ważna do {expires}</span>
-            {isOwner && !validity && <button onClick={() => setValidity({ days: 30 })}>Zmień ważność</button>}
+            <span>Grupa działa do {expires}</span>
+            {isOwner && !validity && <button onClick={() => setValidity({ days: 30 })}>Przedłuż lub skróć</button>}
             {isOwner && validity && (
               <>
                 <ValidityPicker value={validity} onChange={setValidity} />
@@ -427,7 +427,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
             </select>
           </label>
 
-          <h3>Członkowie ({members.length})</h3>
+          <h3>Ekipa ({members.length})</h3>
           <ul className="member-list">
             {members.map((m) => (
               <li key={m.user_id}>
@@ -442,7 +442,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
 
           <div className="sheet-actions">
             {isOwner && <button onClick={rotateCode}>Nowy kod</button>}
-            <button className="danger" onClick={leave}>{isOwner ? 'Zakończ grupę' : 'Opuść grupę'}</button>
+            <button className="danger" onClick={leave}>{isOwner ? 'Usuń grupę' : 'Wyjdź z grupy'}</button>
           </div>
         </Sheet>
       )}

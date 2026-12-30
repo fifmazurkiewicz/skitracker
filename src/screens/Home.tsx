@@ -85,10 +85,10 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
         <div className="home-body">
           <section className="card center-text">
             <h2>Grupa „{created.name}” gotowa</h2>
-            <p className="muted">Wyślij ekipie zaproszenie. Każdy wpisze tylko swoje imię.</p>
+            <p className="muted">Wyślij ekipie zaproszenie. Wystarczy, że każdy wpisze imię.</p>
             <InviteCard code={created.code} groupName={created.name} onMessage={(t) => { setToast(t); setTimeout(() => setToast(null), 2500) }} />
           </section>
-          <button className="wide big" onClick={() => onOpen(created.id)}>Przejdź do mapy →</button>
+          <button className="wide big" onClick={() => onOpen(created.id)}>Pokaż mapę →</button>
         </div>
         {toast && <div className="toast">{toast}</div>}
       </div>
@@ -103,7 +103,7 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
         {groupList && !joinParam && (
           <>
             {groupList}
-            <p className="section-label">Dołącz do kolejnej grupy lub utwórz nową</p>
+            <p className="section-label">Albo dołącz do innej ekipy lub załóż nową</p>
           </>
         )}
         <section className="card">
@@ -114,10 +114,10 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
               aria-invalid={nameErr}
               onChange={(e) => { setName(e.target.value); setNameErr(false) }}
             />
-            {nameErr && <small className="error">Wpisz imię — tak zobaczą Cię inni na mapie</small>}
+            {nameErr && <small className="error">Wpisz imię, po nim ekipa pozna Cię na mapie</small>}
           </label>
           <div className="field">
-            <span>Twoja postać w przejeździe trasą</span>
+            <span>Kim jedziesz w podglądzie trasy?</span>
             <RiderPicker />
           </div>
         </section>
@@ -129,7 +129,7 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
 
         {tab === 'join' ? (
           <section className="card">
-            {joinParam && <p className="pill-note">Masz zaproszenie — kod jest już wpisany</p>}
+            {joinParam && <p className="pill-note">Masz zaproszenie, kod już wpisany</p>}
             <label className="field">
               <span>Kod grupy</span>
               <div className="code-boxes" onClick={() => document.getElementById('code')?.focus()}>
@@ -161,11 +161,11 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
               </select>
             </label>
             <div className="field">
-              <span>Grupa ważna przez</span>
+              <span>Jak długo ma działać grupa?</span>
               <ValidityPicker value={validity} onChange={setValidity} />
-              <small className="muted">Potem grupa i wszystkie pozycje znikają.</small>
+              <small className="muted">Potem grupa znika razem z pozycjami.</small>
             </div>
-            <button className="primary wide big" disabled={busy || !resortId || !untilOf(validity)} onClick={create}>{busy ? 'Tworzę…' : 'Utwórz grupę'}</button>
+            <button className="primary wide big" disabled={busy || !resortId || !untilOf(validity)} onClick={create}>{busy ? 'Zakładam…' : 'Załóż grupę'}</button>
           </section>
         )}
 

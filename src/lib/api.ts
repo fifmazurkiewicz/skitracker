@@ -57,19 +57,19 @@ export function wsUrl(groupId: string) {
 }
 
 const ERRORS: Record<string, string> = {
-  network: 'Brak połączenia z internetem — spróbuj ponownie',
-  invalid_code: 'Nieprawidłowy lub wygasły kod grupy',
+  network: 'Nie ma internetu. Spróbuj jeszcze raz',
+  invalid_code: 'Ten kod nie działa. Sprawdź go albo poproś o nowy',
   group_full: 'Grupa jest pełna (max 50 osób)',
   too_many_groups: 'Masz już 20 grup na tym telefonie',
   not_owner: 'Tylko założyciel może to zrobić',
-  not_member: 'Nie jesteś już w tej grupie',
-  unauthorized: 'Błąd tożsamości urządzenia — wyczyść dane strony i dołącz ponownie',
-  owner_cannot_leave: 'Założyciel nie może wyjść — może zakończyć grupę',
+  not_member: 'Nie ma Cię już w tej grupie',
+  unauthorized: 'Coś nie gra z tym telefonem. Wyczyść dane strony i dołącz jeszcze raz',
+  owner_cannot_leave: 'Jako założyciel nie możesz wyjść, ale możesz usunąć grupę',
   bad_display_name: 'Imię: 1–30 znaków',
   bad_name: 'Nazwa: 1–60 znaków',
   bad_code: 'Kod ma 6 znaków',
   wrong_password: 'Nieprawidłowe hasło',
-  bad_until: 'Wybierz datę od dziś, najdalej za 180 dni',
+  bad_until: 'Wybierz dzień od dziś, maksymalnie 180 dni do przodu',
   too_many_attempts: 'Za dużo błędnych haseł. Spróbuj za godzinę',
   add_busy: 'Inny ośrodek właśnie się dodaje. Spróbuj, gdy skończy',
   add_daily_limit: 'Dziś dodano już 5 ośrodków. Spróbuj jutro',
@@ -81,7 +81,7 @@ const ERRORS: Record<string, string> = {
   bad_bbox_size: 'Obszar jest za duży',
   overpass_busy: 'Serwer OpenStreetMap jest przeciążony. Spróbuj za chwilę',
   search_failed: 'Wyszukiwarka miejsc nie odpowiada. Spróbuj za chwilę',
-  server_error: 'Błąd serwera — spróbuj za chwilę',
+  server_error: 'Coś poszło nie tak po naszej stronie. Spróbuj za chwilę',
 }
 
 export function errorText(e: unknown): string {

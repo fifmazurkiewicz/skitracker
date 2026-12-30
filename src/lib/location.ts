@@ -71,7 +71,7 @@ export function watchLocation(onFix: (f: Fix) => void, onError: (e: LocationErro
       id = await BG.addWatcher(
         {
           backgroundTitle: 'Ski Tracker udostępnia Twoją pozycję',
-          backgroundMessage: 'Grupa widzi Cię na mapie. Wyłącz w aplikacji przyciskiem „Pauza”.',
+          backgroundMessage: 'Grupa widzi Cię na mapie. Wyłączysz to w apce przyciskiem „Widać Cię”.',
           requestPermissions: true,
           stale: false,
           distanceFilter: 10,

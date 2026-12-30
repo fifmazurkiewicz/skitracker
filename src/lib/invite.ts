@@ -9,7 +9,7 @@ export async function shareInvite(code: string, groupName: string): Promise<stri
   try {
     if (navigator.share) { await navigator.share({ title: 'Ski Tracker', text, url }); return null }
     await navigator.clipboard.writeText(`${text}\n${url}`)
-    return 'Skopiowano zaproszenie'
+    return 'Skopiowane, wklej ekipie'
   } catch {
     return null // użytkownik anulował
   }
