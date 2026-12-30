@@ -208,5 +208,26 @@
     "version": "2026-12-30",
     "runs": 167,
     "lifts": 21
+  },
+  {
+    "id": "osrodek-narciarski-kotelnica-bialczanska",
+    "name": "województwo małopolskie – Ośrodek Narciarski Kotelnica Białczańska",
+    "country": "PL",
+    "region": "województwo małopolskie",
+    "area": "Ośrodek Narciarski Kotelnica Białczańska",
+    "bbox": [
+      20.0739,
+      49.3588,
+      20.1111,
+      49.3956
+    ],
+    "center": [
+      20.0925,
+      49.3772
+    ],
+    "file": "osrodek-narciarski-kotelnica-bialczanska.geojson",
+    "version": "2026-12-30",
+    "runs": 65,
+    "lifts": 23
   }
 ]

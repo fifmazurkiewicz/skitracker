@@ -78,5 +78,13 @@
     "region": "Ski amadé",
     "area": "Großarl – Dorfgastein",
     "bbox": [13.09, 47.19, 13.28, 47.275]
+  },
+  {
+    "id": "osrodek-narciarski-kotelnica-bialczanska",
+    "name": "województwo małopolskie – Ośrodek Narciarski Kotelnica Białczańska",
+    "country": "PL",
+    "region": "województwo małopolskie",
+    "area": "Ośrodek Narciarski Kotelnica Białczańska",
+    "bbox": [20.0739, 49.3588, 20.1111, 49.3956]
   }
 ]
