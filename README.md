@@ -77,9 +77,14 @@ Na telefonie: lokalizacja „Zezwalaj zawsze”, powiadomienia, bez optymalizacj
 - `region` i `area` w `resorts.json` układają wyszukiwarkę tras (region → ośrodek → trasa).
 - Wysokości punktów dopisuje `scripts/elevation.py` (uruchamia się sam przy pobieraniu tras).
 
-## Podgląd trasy
-Dotknij trasy na mapie albo znajdź ją lupą → **Zobacz na żywo**: kamera przejeżdża trasę w 3D,
-z pauzą, prędkością 1×/2×/4× i profilem wysokości. Odcinki OSM o tej samej nazwie i numerze łączy `src/lib/routes.ts`.
+## Zjazd trasą („Zobacz na żywo”)
+Dotknij trasy na mapie albo znajdź ją lupą. Widok zza pleców narciarza lub snowboardzisty (kobieta / mężczyzna,
+wybór zapamiętany na telefonie, kurtka w kolorze z grupy), pauza, prędkość 1×/2×/3× i przewijanie po profilu wysokości.
+- `src/lib/routes.ts` łączy odcinki OSM o tej samej nazwie i numerze w jedną trasę.
+- `src/ride/` to scena three.js: przebieg tras, wysokości, granice lasów i wyciągi są prawdziwe;
+  pojedyncze drzewa, szerokość stoku i tyczki są umowne.
+- `public/terrain/` to skompresowany teren i lasy (`scripts/build_terrain.py`). Po dodaniu ośrodka uruchom:
+  `pip install -r scripts/requirements-terrain.txt && python3 scripts/build_terrain.py`.
 
 Wysokości: Terrain Tiles (Mapzen, AWS Open Data). Dane tras © OpenStreetMap contributors (ODbL). Podkład OpenFreeMap, teren Mapterhorn.
 

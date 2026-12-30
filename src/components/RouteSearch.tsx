@@ -29,12 +29,19 @@ export default function RouteSearch({ resorts, resortId, onPick, onClose }: {
     resorts.forEach((r) => m.set(r.region ?? r.country, [...(m.get(r.region ?? r.country) ?? []), r]))
     return [...m]
   }, [resorts])
+  // obszary ośrodków zachodzą na siebie — trasę pokazuje tylko najmniejszy z nich
+  const ownerOf = (r: Route) => {
+    const [lon, lat] = r.coords[Math.floor(r.coords.length / 2)]
+    const size = ({ bbox: [w, s, e, n] }: ResortMeta) => (e - w) * (n - s)
+    const inside = resorts.filter(({ bbox: [w, s, e, n] }) => lon >= w && lon <= e && lat >= s && lat <= n)
+    return inside.sort((a, b) => size(a) - size(b))[0] ?? resorts.find((m) => m.id === r.resortId)
+  }
   const area = (r: ResortMeta) => r.area ?? r.name
 
   // bez nazwy i numeru nie ma czego szukać — takie trasy wybiera się na mapie
   const named = (id: string) => {
     const list = routes[id]
-    return Array.isArray(list) ? list.filter((r) => (r.name || r.ref) && r.length >= 150) : []
+    return Array.isArray(list) ? list.filter((r) => (r.name || r.ref) && r.length >= 150 && ownerOf(r)?.id === id) : []
   }
   const words = plain(query).split(/\s+/).filter(Boolean)
   const hits = !words.length ? null : resorts.flatMap((m) => named(m.id).filter((r) => {

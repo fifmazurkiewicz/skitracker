@@ -39,13 +39,19 @@ export default defineConfig({
       workbox: {
         // bundel zawiera MapLibre + jego worker (~2,2 MB) — musi trafić do cache offline
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/resorts\//, /^\/api\//],
+        navigateFallbackDenylist: [/^\/resorts\//, /^\/terrain\//, /^\/api\//],
         runtimeCaching: [
           {
             // paczki tras: najpierw cache, w tle sprawdza nową wersję
             urlPattern: ({ url }) => url.pathname.includes('/resorts/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'resorts' },
+          },
+          {
+            // teren do przejazdu: raz obejrzana trasa działa potem bez zasięgu
+            urlPattern: ({ url }) => url.pathname.includes('/terrain/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'terrain', cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: ({ url }) =>

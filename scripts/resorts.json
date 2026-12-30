@@ -5,7 +5,7 @@
     "country": "PL",
     "region": "Beskid Śląski",
     "area": "Szczyrk",
-    "bbox": [18.98, 49.66, 19.09, 49.73]
+    "bbox": [18.96, 49.66, 19.09, 49.73]
   },
   {
     "id": "snow-space-salzburg",
@@ -13,7 +13,31 @@
     "country": "AT",
     "region": "Ski amadé",
     "area": "Flachau – Wagrain – St. Johann",
-    "bbox": [13.25, 47.27, 13.48, 47.40]
+    "bbox": [13.18, 47.27, 13.48, 47.4]
+  },
+  {
+    "id": "zauchensee",
+    "name": "Ski amadé – Zauchensee-Flachauwinkl",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Zauchensee – Flachauwinkl",
+    "bbox": [13.41, 47.25, 13.5, 47.34]
+  },
+  {
+    "id": "radstadt-altenmarkt",
+    "name": "Ski amadé – Radstadt-Altenmarkt",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Radstadt – Altenmarkt",
+    "bbox": [13.42, 47.34, 13.5, 47.4]
+  },
+  {
+    "id": "filzmoos-eben",
+    "name": "Ski amadé – Filzmoos i Eben",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Filzmoos – Eben",
+    "bbox": [13.38, 47.4, 13.565, 47.46]
   },
   {
     "id": "schladming-dachstein",
@@ -21,7 +45,15 @@
     "country": "AT",
     "region": "Ski amadé",
     "area": "Schladming-Dachstein",
-    "bbox": [13.55, 47.33, 13.90, 47.43]
+    "bbox": [13.51, 47.32, 13.9, 47.435]
+  },
+  {
+    "id": "dachstein-gletscher",
+    "name": "Ski amadé – Lodowiec Dachstein i Ramsau",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Lodowiec Dachstein",
+    "bbox": [13.57, 47.435, 13.68, 47.495]
   },
   {
     "id": "gastein",
@@ -29,7 +61,7 @@
     "country": "AT",
     "region": "Ski amadé",
     "area": "Gastein",
-    "bbox": [13.03, 47.04, 13.20, 47.20]
+    "bbox": [13.03, 47.04, 13.2, 47.2]
   },
   {
     "id": "hochkoenig",
@@ -37,14 +69,14 @@
     "country": "AT",
     "region": "Ski amadé",
     "area": "Hochkönig",
-    "bbox": [13.00, 47.37, 13.23, 47.46]
+    "bbox": [12.89, 47.36, 13.23, 47.46]
   },
   {
     "id": "grossarltal",
-    "name": "Ski amadé – Großarltal",
+    "name": "Ski amadé – Großarltal i Dorfgastein",
     "country": "AT",
     "region": "Ski amadé",
-    "area": "Großarltal",
-    "bbox": [13.12, 47.19, 13.28, 47.30]
+    "area": "Großarl – Dorfgastein",
+    "bbox": [13.09, 47.19, 13.28, 47.275]
   }
 ]

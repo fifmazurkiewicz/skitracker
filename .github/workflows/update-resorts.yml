@@ -17,11 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python3 scripts/build_resorts.py ${{ github.event.inputs.resorts }}
+      - run: pip install -r scripts/requirements-terrain.txt
+      - run: python3 scripts/build_terrain.py   # teren dla nowych tras (gotowe kafle zostają)
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git add public/resorts
+          git add public/resorts public/terrain
           git diff --cached --quiet || git commit -m "chore: aktualizacja tras $(date +%F)"
           git push
       # push na main uruchamia deploy w Cloudflare Workers Builds

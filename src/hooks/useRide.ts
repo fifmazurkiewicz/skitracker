@@ -1,75 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as maplibregl from 'maplibre-gl'
-import type { Map as MLMap } from 'maplibre-gl'
+import type { FeatureCollection } from 'geojson'
+import type { RiderProfile } from '../lib/rider'
 import { RoutePath, type Route } from '../lib/routes'
+import type { RideScene } from '../ride/scene'
 
-const SPEED = 15 // m/s przy 1× (54 km/h)
-const ZOOM = 16.2
-const PITCH = 66 // na płaskim; na stromym mniej, żeby stok nie zasłaniał dalszej trasy
-const MIN_PITCH = 42
-const TURN_S = 0.5 // bezwładność obrotu kamery
+const SPEED = 13 // m/s przy 1× (ok. 47 km/h)
 
-export type Ride = ReturnType<typeof useRide>
+type Args = { route: Route; resort: FeatureCollection; rider: RiderProfile; jacket: string }
 
-/** Przejazd kamerą wzdłuż trasy. Trasa null = brak przejazdu. */
-export function useRide(map: MLMap | null, route: Route | null) {
-  const [path, setPath] = useState<RoutePath | null>(null)
+/** Zjazd trasą oczami kamery za plecami narciarza. Scena rysuje się w elemencie `host`. */
+export function useRide({ route, resort, rider, jacket }: Args) {
+  const host = useRef<HTMLDivElement>(null)
+  const scene = useRef<RideScene | null>(null)
+  const [path] = useState(() => new RoutePath(route.coords))
+  const [status, setStatus] = useState<'loading' | 'ready' | 'no-terrain' | 'error'>('loading')
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(2)
+  const [speed, setSpeed] = useState(1)
   const [at, setAt] = useState(0)
   const pos = useRef(0)
-  const bearing = useRef(0)
-  const pitch = useRef(PITCH)
-  const marker = useRef<maplibregl.Marker | null>(null)
 
-  const show = useCallback((p: RoutePath, m: number, dt: number | null) => {
-    if (!map) return
-    pos.current = Math.max(0, Math.min(p.length, m))
-    const [lon, lat] = p.at(pos.current)
-    const want = p.bearing(pos.current)
-    const diff = ((want - bearing.current + 540) % 360) - 180
-    const ease = dt === null ? 1 : 1 - Math.exp(-dt / TURN_S)
-    bearing.current += diff * ease
-    const steep = (Math.atan((p.slope(pos.current, 80) ?? 0) / 100) * 180) / Math.PI
-    pitch.current += (Math.max(MIN_PITCH, Math.min(PITCH, PITCH - steep)) - pitch.current) * ease
-    marker.current?.setLngLat([lon, lat])
-    map.jumpTo({ center: [lon, lat], bearing: bearing.current, pitch: pitch.current, zoom: ZOOM })
+  const show = useCallback((m: number, v: number, dt: number | null) => {
+    const s = scene.current
+    if (!s) return
+    pos.current = Math.max(0, Math.min(path.length, m))
+    // tor w scenie jest wygładzony, więc minimalnie inny niż w danych
+    s.update((pos.current / path.length) * s.length, v, dt)
     setAt(pos.current)
-  }, [map])
+  }, [path])
 
   useEffect(() => {
-    if (!map || !route) return
-    const p = new RoutePath(route.coords)
-    const el = document.createElement('div')
-    el.className = 'rider'
-    marker.current = new maplibregl.Marker({ element: el }).setLngLat(p.at(0) as [number, number]).addTo(map)
-    setPath(p)
-    show(p, 0, null)
-    setPlaying(true)
-    // dotknięcie mapy zatrzymuje, żeby można się było rozejrzeć
-    const pause = () => setPlaying(false)
-    map.on('mousedown', pause)
-    map.on('touchstart', pause)
-    map.on('wheel', pause)
-    return () => {
-      map.off('mousedown', pause)
-      map.off('touchstart', pause)
-      map.off('wheel', pause)
-      marker.current?.remove()
-      marker.current = null
-      setPlaying(false)
-      setPath(null)
-    }
-  }, [map, route, show])
+    let gone = false
+    setStatus('loading')
+    ;(async () => {
+      try {
+        const lib = await import('../ride/scene') // three.js dopiero, gdy ktoś chce jechać
+        try {
+          const s = await lib.createRideScene(host.current!, route, resort, rider, jacket)
+          if (gone) { s.dispose(); return }
+          scene.current = s
+          show(pos.current, SPEED, null)
+          setStatus('ready')
+          setPlaying(true)
+        } catch (e) {
+          if (!gone) setStatus(e instanceof lib.NoTerrain ? 'no-terrain' : 'error')
+          if (!(e instanceof lib.NoTerrain)) console.error(e)
+        }
+      } catch { if (!gone) setStatus('error') }
+    })()
+    return () => { gone = true; setPlaying(false); scene.current?.dispose(); scene.current = null }
+  }, [route, resort, rider, jacket, show])
 
   useEffect(() => {
-    if (!playing || !path) return
+    if (!playing) return
     let last: number | null = null
     let id = requestAnimationFrame(function tick(t) {
       // powrót z tła: nie przeskakuj o cały czas nieobecności
       const dt = last === null ? 0 : Math.min(0.1, (t - last) / 1000)
       last = t
-      show(path, pos.current + SPEED * speed * dt, dt)
+      show(pos.current + SPEED * speed * dt, SPEED * speed, dt)
       if (pos.current >= path.length) { setPlaying(false); return }
       id = requestAnimationFrame(tick)
     })
@@ -77,12 +65,11 @@ export function useRide(map: MLMap | null, route: Route | null) {
   }, [playing, path, speed, show])
 
   return {
-    path, playing, speed, at, setSpeed,
+    host, path, status, playing, speed, at, setSpeed, kmh: Math.round(SPEED * speed * 3.6),
     toggle: () => {
-      if (!path) return
-      if (!playing && pos.current >= path.length) show(path, 0, null)
+      if (!playing && pos.current >= path.length) show(0, SPEED, null)
       setPlaying(!playing)
     },
-    seek: (m: number) => { if (path) show(path, m, null) },
+    seek: (m: number) => show(m, SPEED * speed, null),
   }
 }

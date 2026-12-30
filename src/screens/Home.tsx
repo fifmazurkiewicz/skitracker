@@ -4,6 +4,7 @@ import { storage } from '../lib/storage'
 import { loadResortIndex } from '../lib/resorts'
 import { isNative } from '../lib/platform'
 import InviteCard from '../components/InviteCard'
+import RiderPicker from '../components/RiderPicker'
 import MyGroups, { useMyGroups } from '../components/MyGroups'
 import type { ResortMeta } from '../types'
 
@@ -97,6 +98,10 @@ export default function Home({ onOpen }: { onOpen: (groupId: string) => void }) 
             />
             {nameErr && <small className="error">Wpisz imię — tak zobaczą Cię inni na mapie</small>}
           </label>
+          <div className="field">
+            <span>Twoja postać w przejeździe trasą</span>
+            <RiderPicker />
+          </div>
         </section>
 
         <div className="tabs" role="tablist">

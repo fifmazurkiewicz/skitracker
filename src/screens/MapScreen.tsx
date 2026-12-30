@@ -14,13 +14,12 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { usePositionSender } from '../hooks/usePositionSender'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useNow } from '../hooks/useNow'
-import { useRide } from '../hooks/useRide'
 import { buildRoutes, type Route } from '../lib/routes'
 import type { ResortMeta } from '../types'
 import Sheet from '../components/Sheet'
 import InviteCard from '../components/InviteCard'
 import RouteSearch from '../components/RouteSearch'
-import { RidePanel, RouteCard } from '../components/RouteCard'
+import { RideView, RouteCard } from '../components/RouteCard'
 import { BASE_STYLES, DEM_SOURCE, FONT, FONT_BOLD, hillshadeBefore, styleFor, type BaseStyle } from '../lib/mapStyles'
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -59,9 +58,6 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   const [searching, setSearching] = useState(false)
   const [picked, setPicked] = useState<Route | null>(null)
   const [riding, setRiding] = useState(false)
-  const ridingRef = useRef(false)
-  ridingRef.current = riding
-  const ride = useRide(mapReady ? map.current : null, riding ? picked : null)
 
   const homeResortId = resortId ?? group?.resort_id ?? null
   const activeResortId = picked?.resortId ?? homeResortId
@@ -77,6 +73,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   useEffect(() => {
     if (!meta) return
     let cancelled = false
+    setResortData(null) // nie mieszaj tras poprzedniego ośrodka z nowym
     loadResort(meta).then((d) => { if (!cancelled) setResortData(d) })
     return () => { cancelled = true }
   }, [meta])
@@ -113,13 +110,13 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     m.once('idle', collapseAttrib)
     // style.load: po starcie i po każdym setStyle — dokładamy nasze warstwy od nowa
     m.on('style.load', () => {
-      addOverlay(m, baseRef.current, is3dRef.current || ridingRef.current)
+      addOverlay(m, baseRef.current, is3dRef.current)
       setMapReady(true)
       setStyleGen((g) => g + 1)
     })
     // dotknięcie trasy (z zapasem na palec) otwiera jej kartę
     m.on('click', (e) => {
-      if (ridingRef.current || !m.getLayer('runs')) return
+      if (!m.getLayer('runs')) return
       const { x, y } = e.point
       const ids = m.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['runs', 'freeride'] })
         .map((f) => Number(f.properties.osm_id))
@@ -153,14 +150,6 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     }
   }, [is3d, mapReady])
 
-  // przejazd zawsze w 3D, bez zmiany zapisanego ustawienia
-  useEffect(() => {
-    const m = map.current
-    if (!riding || is3d || !m) return
-    if (m.getSource('terrain')) m.setTerrain({ source: 'terrain', exaggeration: 1.2 })
-    return () => { if (m.getSource('terrain')) m.setTerrain(null) }
-  }, [riding, is3d])
-
   // wybrana trasa: podświetlenie i kadr
   useEffect(() => {
     if (!mapReady) return
@@ -170,12 +159,12 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   }, [mapReady, styleGen, picked])
   useEffect(() => {
     const m = map.current
-    if (!m || !picked || riding) return
+    if (!m || !picked) return
     const b = new maplibregl.LngLatBounds()
     picked.coords.forEach((c) => b.extend([c[0], c[1]]))
-    m.fitBounds(b, { padding: { top: 140, bottom: 200, left: 50, right: 50 }, maxZoom: 15.5,
+    m.fitBounds(b, { padding: { top: 140, bottom: 300, left: 50, right: 50 }, maxZoom: 15.5,
       pitch: is3dRef.current ? 58 : 0, bearing: is3dRef.current ? m.getBearing() : 0, duration: 800 })
-  }, [picked, riding])
+  }, [picked])
 
   useEffect(() => {
     const m = map.current
@@ -310,7 +299,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
       <div ref={mapEl} className="map" />
 
       <header className="topbar">
-        {!riding && <div className="title-row">
+        <div className="title-row">
           <button className="back" onClick={onExit} aria-label="Moje grupy">‹</button>
           <button className="title" onClick={() => setSheet(true)} aria-label="Grupa i zaproszenie">
           <strong>{group?.name ?? '…'}</strong>
@@ -321,30 +310,30 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
               <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" />
             </svg>
           </button>
-        </div>}
+        </div>
         <div className="seg" role="group" aria-label="Wygląd mapy">
           {BASE_STYLES.map((b) => (
             <button key={b.id} className={base === b.id ? 'on' : ''} onClick={() => setBase(b.id)}>{b.label}</button>
           ))}
-          {!riding && <button className={is3d ? 'on' : ''} onClick={() => setIs3d(!is3d)} aria-pressed={is3d}>3D</button>}
+          <button className={is3d ? 'on' : ''} onClick={() => setIs3d(!is3d)} aria-pressed={is3d}>3D</button>
         </div>
       </header>
 
-      {!riding && <div className="banners">
+      <div className="banners">
         {isSim && <div className="banner">Tryb symulacji — pozycja jedzie po trasie (wyłącz: dodaj ?sim=0 do adresu)</div>}
         {meta && !meta.version && <div className="banner">Trasy dla tego ośrodka nie są jeszcze pobrane.</div>}
         {gpsError && <div className="banner warn">{gpsError}</div>}
         {loaded && !connected && <div className="banner warn">Łączę z serwerem… (słaby zasięg?)</div>}
         {sharing && offline && connected && <div className="banner warn">Brak zasięgu — wyślę pozycję, gdy wróci sieć</div>}
-      </div>}
+      </div>
       {toast && <div className="toast" role="status">{toast}</div>}
 
       {pos && !picked && (
         <button className="fab" onClick={() => flyTo(pos.lon, pos.lat)} aria-label="Pokaż moją pozycję">◎</button>
       )}
 
-      {picked && (riding
-        ? <RidePanel route={picked} ride={ride} onClose={() => setRiding(false)} />
+      {picked && (riding && resortData && meta?.id === picked.resortId
+        ? <RideView route={picked} resort={resortData} jacket={me?.color ?? '#0b3d91'} onClose={() => setRiding(false)} />
         : <RouteCard route={picked} area={meta?.area ?? meta?.name ?? ''} onRide={() => setRiding(true)} onClose={() => setPicked(null)} />)}
 
       {!picked && <section className="dock">

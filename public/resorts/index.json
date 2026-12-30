@@ -27,19 +27,82 @@
     "region": "Ski amadé",
     "area": "Flachau – Wagrain – St. Johann",
     "bbox": [
-      13.25,
+      13.18,
       47.27,
       13.48,
       47.4
     ],
     "center": [
-      13.365,
+      13.33,
       47.335
     ],
     "file": "snow-space-salzburg.geojson",
     "version": "2026-12-30",
-    "runs": 330,
-    "lifts": 69
+    "runs": 450,
+    "lifts": 81
+  },
+  {
+    "id": "zauchensee",
+    "name": "Ski amadé – Zauchensee-Flachauwinkl",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Zauchensee – Flachauwinkl",
+    "bbox": [
+      13.41,
+      47.25,
+      13.5,
+      47.34
+    ],
+    "center": [
+      13.455,
+      47.295
+    ],
+    "file": "zauchensee.geojson",
+    "version": "2026-12-30",
+    "runs": 91,
+    "lifts": 14
+  },
+  {
+    "id": "radstadt-altenmarkt",
+    "name": "Ski amadé – Radstadt-Altenmarkt",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Radstadt – Altenmarkt",
+    "bbox": [
+      13.42,
+      47.34,
+      13.5,
+      47.4
+    ],
+    "center": [
+      13.46,
+      47.37
+    ],
+    "file": "radstadt-altenmarkt.geojson",
+    "version": "2026-12-30",
+    "runs": 20,
+    "lifts": 8
+  },
+  {
+    "id": "filzmoos-eben",
+    "name": "Ski amadé – Filzmoos i Eben",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Filzmoos – Eben",
+    "bbox": [
+      13.38,
+      47.4,
+      13.565,
+      47.46
+    ],
+    "center": [
+      13.4725,
+      47.43
+    ],
+    "file": "filzmoos-eben.geojson",
+    "version": "2026-12-30",
+    "runs": 34,
+    "lifts": 13
   },
   {
     "id": "schladming-dachstein",
@@ -48,19 +111,40 @@
     "region": "Ski amadé",
     "area": "Schladming-Dachstein",
     "bbox": [
-      13.55,
-      47.33,
+      13.51,
+      47.32,
       13.9,
-      47.43
+      47.435
     ],
     "center": [
-      13.725,
-      47.38
+      13.705,
+      47.3775
     ],
     "file": "schladming-dachstein.geojson",
     "version": "2026-12-30",
-    "runs": 335,
-    "lifts": 68
+    "runs": 377,
+    "lifts": 77
+  },
+  {
+    "id": "dachstein-gletscher",
+    "name": "Ski amadé – Lodowiec Dachstein i Ramsau",
+    "country": "AT",
+    "region": "Ski amadé",
+    "area": "Lodowiec Dachstein",
+    "bbox": [
+      13.57,
+      47.435,
+      13.68,
+      47.495
+    ],
+    "center": [
+      13.625,
+      47.465
+    ],
+    "file": "dachstein-gletscher.geojson",
+    "version": "2026-12-30",
+    "runs": 6,
+    "lifts": 2
   },
   {
     "id": "gastein",
@@ -90,39 +174,39 @@
     "region": "Ski amadé",
     "area": "Hochkönig",
     "bbox": [
-      13.0,
-      47.37,
+      12.89,
+      47.36,
       13.23,
       47.46
     ],
     "center": [
-      13.115,
-      47.415
+      13.06,
+      47.41
     ],
     "file": "hochkoenig.geojson",
     "version": "2026-12-30",
-    "runs": 149,
-    "lifts": 16
+    "runs": 229,
+    "lifts": 33
   },
   {
     "id": "grossarltal",
-    "name": "Ski amadé – Großarltal",
+    "name": "Ski amadé – Großarltal i Dorfgastein",
     "country": "AT",
     "region": "Ski amadé",
-    "area": "Großarltal",
+    "area": "Großarl – Dorfgastein",
     "bbox": [
-      13.12,
+      13.09,
       47.19,
       13.28,
-      47.3
+      47.275
     ],
     "center": [
-      13.2,
-      47.245
+      13.185,
+      47.2325
     ],
     "file": "grossarltal.geojson",
     "version": "2026-12-30",
-    "runs": 165,
-    "lifts": 20
+    "runs": 167,
+    "lifts": 21
   }
 ]

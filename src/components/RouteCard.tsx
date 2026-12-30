@@ -1,6 +1,9 @@
 import { DIFF, DIFF_HEX } from '../lib/snap'
 import { km, routeTitle, type Route } from '../lib/routes'
-import type { Ride } from '../hooks/useRide'
+import { useRide } from '../hooks/useRide'
+import { riderName, useRiderProfile } from '../lib/rider'
+import type { FeatureCollection } from 'geojson'
+import RiderPicker from './RiderPicker'
 
 export function RouteBadge({ route }: { route: Route }) {
   return (
@@ -30,48 +33,63 @@ export function RouteCard({ route, area, onRide, onClose }: {
         </div>
         <button className="icon" onClick={onClose} aria-label="Zamknij trasę">✕</button>
       </div>
+      <RiderPicker />
       <button className="primary big" onClick={onRide}>▶ Zobacz na żywo</button>
     </section>
   )
 }
 
-/** Sterowanie przejazdem. */
-export function RidePanel({ route, ride, onClose }: { route: Route; ride: Ride; onClose: () => void }) {
-  const { path, at, playing, speed } = ride
-  if (!path) return null
+/** Zjazd na pełnym ekranie: widok zza pleców i sterowanie. */
+export function RideView({ route, resort, jacket, onClose }: {
+  route: Route; resort: FeatureCollection; jacket: string; onClose: () => void
+}) {
+  const [rider] = useRiderProfile()
+  const ride = useRide({ route, resort, rider, jacket })
+  const { path, at, playing, speed, status } = ride
   const ele = path.at(at)[2]
   const slope = path.slope(at)
   return (
-    <section className="dock route-card" aria-label="Przejazd trasą">
-      <div className="route-head">
-        <RouteBadge route={route} />
-        <div className="route-title">
-          <strong>{routeTitle(route)}</strong>
-          <small>
-            {ele !== undefined && `${Math.round(ele)} m n.p.m. · `}
-            {slope !== null && `nachylenie ${Math.max(0, Math.round(slope))}% · `}
-            do końca {km(path.length - at)}
-          </small>
+    <div className="ride">
+      <div ref={ride.host} className="ride-stage" onClick={ride.toggle} />
+      {status !== 'ready' && (
+        <p className="ride-msg" role="status">
+          {status === 'loading' ? 'Przygotowuję stok…'
+            : status === 'no-terrain' ? 'Nie udało się wczytać terenu tej trasy. Sprawdź zasięg i spróbuj ponownie.'
+              : 'Ten telefon nie mógł uruchomić widoku 3D.'}
+        </p>
+      )}
+      <section className="dock route-card" aria-label="Przejazd trasą">
+        <div className="route-head">
+          <RouteBadge route={route} />
+          <div className="route-title">
+            <strong>{routeTitle(route)}</strong>
+            <small>
+              {ele !== undefined && `${Math.round(ele)} m n.p.m. · `}
+              {slope !== null && `nachylenie ${Math.max(0, Math.round(slope))}% · `}
+              zostało {km(path.length - at)}
+            </small>
+            <small>{riderName(rider)} · {ride.kmh} km/h</small>
+          </div>
+          <button className="icon" onClick={onClose} aria-label="Zakończ przejazd">✕</button>
         </div>
-        <button className="icon" onClick={onClose} aria-label="Zakończ przejazd">✕</button>
-      </div>
-      <div className="ride-track">
-        <Profile values={path.profile()} progress={path.length ? at / path.length : 0} />
-        <input type="range" min={0} max={Math.round(path.length)} value={Math.round(at)} aria-label="Miejsce na trasie"
-          aria-valuetext={`${km(at)} z ${km(path.length)}`}
-          onChange={(e) => ride.seek(Number(e.target.value))} />
-      </div>
-      <div className="ride-controls">
-        <button className="primary" onClick={ride.toggle}>
-          {playing ? '❚❚ Pauza' : at >= path.length ? '↻ Od nowa' : '▶ Jedź'}
-        </button>
-        <div className="seg" role="group" aria-label="Prędkość">
-          {[1, 2, 4].map((s) => (
-            <button key={s} className={speed === s ? 'on' : ''} aria-pressed={speed === s} onClick={() => ride.setSpeed(s)}>{s}×</button>
-          ))}
+        <div className="ride-track">
+          <Profile values={path.profile()} progress={path.length ? at / path.length : 0} />
+          <input type="range" min={0} max={Math.round(path.length)} value={Math.round(at)} aria-label="Miejsce na trasie"
+            aria-valuetext={`${km(at)} z ${km(path.length)}`} disabled={status !== 'ready'}
+            onChange={(e) => ride.seek(Number(e.target.value))} />
         </div>
-      </div>
-    </section>
+        <div className="ride-controls">
+          <button className="primary" onClick={ride.toggle} disabled={status !== 'ready'}>
+            {playing ? '❚❚ Pauza' : at >= path.length ? '↻ Od nowa' : '▶ Jedź'}
+          </button>
+          <div className="seg" role="group" aria-label="Prędkość">
+            {[1, 2, 3].map((s) => (
+              <button key={s} className={speed === s ? 'on' : ''} aria-pressed={speed === s} onClick={() => ride.setSpeed(s)}>{s}×</button>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }
 

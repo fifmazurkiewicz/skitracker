@@ -47,8 +47,8 @@ out tags geom;
 """
     data = urllib.parse.urlencode({"data": q}).encode()
     last_err: Exception | None = None
-    for url in ENDPOINTS:
-        for attempt in range(3):
+    for attempt in range(3):  # najpierw każdy serwer po razie, dopiero potem czekanie
+        for url in ENDPOINTS:
             try:
                 req = urllib.request.Request(url, data=data, headers={"User-Agent": "ski-tracker-pwa/0.1"})
                 with urllib.request.urlopen(req, timeout=240) as r:
@@ -56,7 +56,7 @@ out tags geom;
             except Exception as err:  # noqa: BLE001
                 last_err = err
                 print(f"  {url} próba {attempt + 1}: {err}", file=sys.stderr)
-                time.sleep(10 * (attempt + 1))
+        time.sleep(10 * (attempt + 1))
     raise RuntimeError(f"Overpass niedostępny: {last_err}")
 
 
@@ -130,11 +130,17 @@ def main() -> None:
     index_path = OUT / "index.json"
     index = {r["id"]: r for r in json.loads(index_path.read_text(encoding="utf-8"))} if index_path.exists() else {}
 
+    failed: list[str] = []
     for r in resorts:
         if only and r["id"] not in only:
             continue
         print(f"→ {r['name']}")
-        feats = to_features(query(r["bbox"]))
+        try:
+            feats = to_features(query(r["bbox"]))
+        except RuntimeError as err:
+            print(f"  pominięto, zostają poprzednie dane: {err}", file=sys.stderr)
+            failed.append(r["id"])
+            continue
         try:
             add_elevation(feats)
         except Exception as err:  # noqa: BLE001
@@ -167,6 +173,10 @@ def main() -> None:
     order = [r["id"] for r in resorts]
     out = [index[i] for i in order if i in index]
     index_path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if failed:
+        print(f"Do ponowienia: {' '.join(failed)}", file=sys.stderr)
+        if len(failed) == len(only or resorts):
+            sys.exit(1)
 
 
 if __name__ == "__main__":
