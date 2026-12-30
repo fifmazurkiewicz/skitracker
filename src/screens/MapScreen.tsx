@@ -15,6 +15,7 @@ import { usePositionSender } from '../hooks/usePositionSender'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useNow } from '../hooks/useNow'
 import { buildRoutes, type Route } from '../lib/routes'
+import { addBadgeImages, badgePoints } from '../lib/badges'
 import type { ResortMeta } from '../types'
 import Sheet from '../components/Sheet'
 import InviteCard from '../components/InviteCard'
@@ -122,6 +123,10 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
     m.on('click', (e) => {
       if (!m.getLayer('runs')) return
       const { x, y } = e.point
+      // najpierw kwadracik z numerem — jest celem dotknięcia, linie pod nim nie
+      const badge = m.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['route-badges'] })[0]
+      const tapped = badge && routesRef.current.find((r) => r.id === badge.properties.route)
+      if (tapped) { setPicked(tapped); return }
       const ids = m.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['runs', 'freeride'] })
         .map((f) => Number(f.properties.osm_id))
       const hit = ids.map((id) => routesRef.current.find((r) => r.osmIds.includes(id))).find(Boolean)
@@ -181,6 +186,11 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
       m.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0 })
     }
   }, [mapReady, styleGen, resortData, meta, picked])
+
+  useEffect(() => {
+    if (!mapReady) return
+    ;(map.current?.getSource('badges') as GeoJSONSource | undefined)?.setData(badgePoints(routes))
+  }, [mapReady, styleGen, routes])
 
   // ── członkowie na mapie ──
   const rows = useMemo(() => members.map((m) => {
@@ -477,6 +487,14 @@ export function addOverlay(m: MLMap, base: BaseStyle, is3d: boolean) {
     layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': FONT,
       'text-size': 11, 'symbol-spacing': 320 },
     paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 } })
+
+  addBadgeImages(m)
+  m.addSource('badges', { type: 'geojson', data: EMPTY })
+  m.addLayer({ id: 'route-badges', type: 'symbol', source: 'badges', minzoom: 11.5,
+    filter: ['step', ['zoom'], ['!', ['get', 'extra']], 14, true],
+    layout: { 'icon-image': ['get', 'icon'], 'text-field': ['get', 'ref'], 'text-font': FONT_BOLD,
+      'text-size': ['case', ['>', ['length', ['get', 'ref']], 2], 8.5, 11], 'symbol-sort-key': ['get', 'sort'] },
+    paint: { 'text-color': '#ffffff' } })
 
   // członkowie: biała obwódka, kolorowe wnętrze, pogrubione imię nad kropką
   m.addSource('members', { type: 'geojson', data: EMPTY })

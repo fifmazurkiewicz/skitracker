@@ -3,6 +3,7 @@ import type { FeatureCollection } from 'geojson'
 import type { RiderProfile } from '../lib/rider'
 import { buildRoutes, km, routeTitle, type Route } from '../lib/routes'
 import { DIFF, DIFF_HEX } from '../lib/snap'
+import { createCarriers, type Cable } from './lifts'
 import { createRider } from './rider'
 import { boardTexture, findExits, markerTexture } from './signs'
 import { Terrain } from './terrain'
@@ -393,6 +394,7 @@ export async function createRideScene(host: HTMLElement, route: Route, resort: F
   }
 
   // ── wyciągi: podpory i liny w miejscach z OSM ──
+  const cables: Cable[] = []
   {
     const steel = new THREE.MeshStandardMaterial({ color: '#7d8791', roughness: 0.6 })
     const rope = new THREE.LineBasicMaterial({ color: '#30353c' })
@@ -429,8 +431,13 @@ export async function createRideScene(host: HTMLElement, route: Route, resort: F
         scene.add(post, arm)
       })
       for (const l of [left, right]) if (l.length > 1) scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(l), rope))
+      // druga lina jedzie z powrotem
+      if (left.length > 1) cables.push({ type, points: left }, { type, points: [...right].reverse() })
     }
   }
+
+  const moveCarriers = createCarriers(scene, cables, (p) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1)
+  let clock = 0
 
   // ── tyczki w kolorze trasy, znaczniki z numerem, tablica na starcie i drogowskazy na rozjazdach ──
   {
@@ -553,6 +560,8 @@ export async function createRideScene(host: HTMLElement, route: Route, resort: F
     const dl = Math.hypot(ahead.x - back.x, ahead.z - back.z) || 1
     const dx = (ahead.x - back.x) / dl, dz = (ahead.z - back.z) / dl
     const y = ground(here.x, here.z)
+    clock += dt ?? 0
+    moveCarriers(clock)
 
     // przechył wynika z krzywizny toru i prędkości, jak w prawdziwym skręcie
     const curve = sway(m) * w * w * Math.cos(phase)
