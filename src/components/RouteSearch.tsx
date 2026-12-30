@@ -3,17 +3,22 @@ import { loadResort } from '../lib/resorts'
 import { buildRoutes, plain, routeTitle, type Route } from '../lib/routes'
 import type { ResortMeta } from '../types'
 import { RouteBadge, routeFacts } from './RouteCard'
+import AddResort from './AddResort'
 import Sheet from './Sheet'
+import { useResortJobs } from '../hooks/useResortJobs'
 
 const MAX_RESULTS = 60
 
 /** Trasy ze wszystkich ośrodków: przeglądanie region → ośrodek albo szukanie po nazwie i numerze. */
-export default function RouteSearch({ resorts, resortId, onPick, onClose }: {
-  resorts: ResortMeta[]; resortId: string | null; onPick: (r: Route) => void; onClose: () => void
+export default function RouteSearch({ resorts, resortId, onPick, onReload, onClose }: {
+  resorts: ResortMeta[]; resortId: string | null; onPick: (r: Route) => void; onReload: () => void; onClose: () => void
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(resortId ?? resorts[0]?.id)
   const [routes, setRoutes] = useState<Record<string, Route[] | 'error'>>({})
+
+  const [adding, setAdding] = useState(false)
+  const { open: pending, failed, refresh } = useResortJobs(resorts, onReload)
 
   useEffect(() => {
     let cancelled = false
@@ -68,6 +73,10 @@ export default function RouteSearch({ resorts, resortId, onPick, onClose }: {
     </ul>
   )
 
+  if (adding) {
+    return <AddResort resorts={resorts} onClose={() => setAdding(false)} onStarted={() => { setAdding(false); refresh() }} />
+  }
+
   return (
     <Sheet title="Trasy" onClose={onClose}>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -89,6 +98,15 @@ export default function RouteSearch({ resorts, resortId, onPick, onClose }: {
                 ))}
               </div>
             </div>
+          ))}
+          <button className="add-resort" onClick={() => setAdding(true)}>+ Dodaj ośrodek</button>
+          {pending.map((j) => (
+            <p key={j.job} className="banner" role="status">
+              <strong>{j.area}</strong>: {j.status === 'running' ? 'pobieram trasy i teren. To trwa kilka–kilkanaście minut, możesz zamknąć aplikację.' : 'gotowe, zaraz pojawi się na liście.'}
+            </p>
+          ))}
+          {failed.map((j) => (
+            <p key={j.job} className="banner warn"><strong>{j.area}</strong>: nie udało się dodać{j.failed_step && ` (${j.failed_step.toLowerCase()})`}. Możesz spróbować ponownie.</p>
           ))}
           {open && !routes[open] && <p className="muted">Wczytuję trasy…</p>}
           {open && routes[open] === 'error' && <p className="muted">Nie udało się wczytać tras. Sprawdź zasięg.</p>}

@@ -14,12 +14,17 @@
     "bindings": [
       { "name": "GROUP", "class_name": "GroupDO" },
       { "name": "DEVICE", "class_name": "DeviceDO" },
-      { "name": "CODES", "class_name": "CodesDO" }
+      { "name": "CODES", "class_name": "CodesDO" },
+      { "name": "RESORT_JOBS", "class_name": "ResortJobsDO" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["GroupDO", "DeviceDO", "CodesDO"] }
+    { "tag": "v1", "new_sqlite_classes": ["GroupDO", "DeviceDO", "CodesDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["ResortJobsDO"] }
   ],
+  // Dodawanie ośrodków z aplikacji: repo z workflow add-resort.yml.
+  // Hasło i token to sekrety (README, „Dodawanie ośrodków z aplikacji”).
+  "vars": { "GITHUB_REPO": "fifmazurkiewicz/skitracker" },
   // Własna domena (strefa fmazurkiewicz.dev jest na tym koncie Cloudflare):
   // wrangler sam tworzy rekord DNS i certyfikat HTTPS. Zmień subdomenę, jeśli wolisz inną.
   "routes": [{ "pattern": "ski.fmazurkiewicz.dev", "custom_domain": true }],

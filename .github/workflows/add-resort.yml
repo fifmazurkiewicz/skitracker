@@ -1,0 +1,52 @@
+name: Dodaj ośrodek
+# Uruchamia go aplikacja (worker/src/resortJobs.ts). Nazwy kroków trafiają do aplikacji jako powód błędu.
+run-name: "Dodaj ośrodek [${{ inputs.job }}]"
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Numer zadania (dowolny)'
+        required: true
+      resort:
+        description: 'JSON: id, name, country, region, area, bbox'
+        required: true
+concurrency: { group: resorts-data }
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Sprawdzenie zgłoszenia
+        id: resort
+        env: { RESORT: '${{ inputs.resort }}' }   # przez zmienną, nigdy wprost w skrypcie
+        run: python3 scripts/add_resort.py register
+      - name: Pobieranie tras
+        env: { ID: '${{ steps.resort.outputs.id }}' }
+        run: |
+          for wait in 60 180 0; do
+            python3 scripts/build_resorts.py "$ID" && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Kontrola tras
+        env: { ID: '${{ steps.resort.outputs.id }}' }
+        run: python3 scripts/add_resort.py check "$ID"
+      - name: Pobieranie terenu
+        run: |
+          pip install -q -r scripts/requirements-terrain.txt
+          python3 scripts/build_terrain.py
+      - name: Zapis
+        env: { ID: '${{ steps.resort.outputs.id }}' }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add scripts/resorts.json public/resorts public/terrain
+          git commit -m "Nowy ośrodek: $ID"
+          git pull --rebase
+          git push
+      # push na main uruchamia deploy w Cloudflare Workers Builds

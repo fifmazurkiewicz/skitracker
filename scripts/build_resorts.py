@@ -47,7 +47,7 @@ out tags geom;
 """
     data = urllib.parse.urlencode({"data": q}).encode()
     last_err: Exception | None = None
-    for attempt in range(3):  # najpierw każdy serwer po razie, dopiero potem czekanie
+    for attempt in range(6):  # najpierw każdy serwer po razie, dopiero potem czekanie
         for url in ENDPOINTS:
             try:
                 req = urllib.request.Request(url, data=data, headers={"User-Agent": "ski-tracker-pwa/0.1"})
@@ -56,7 +56,7 @@ out tags geom;
             except Exception as err:  # noqa: BLE001
                 last_err = err
                 print(f"  {url} próba {attempt + 1}: {err}", file=sys.stderr)
-        time.sleep(10 * (attempt + 1))
+        time.sleep(5 * (attempt + 1))
     raise RuntimeError(f"Overpass niedostępny: {last_err}")
 
 

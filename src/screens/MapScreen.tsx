@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import type { Feature, FeatureCollection, Point } from 'geojson'
@@ -69,7 +69,11 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
   routesRef.current = routes
 
   // ── dane ośrodka ──
-  useEffect(() => { loadResortIndex().then(setResorts).catch(() => setResorts([])) }, [])
+  const reloadResorts = useCallback(() => {
+    // ta sama lista = ta sama tablica, żeby nie wczytywać mapy od nowa
+    loadResortIndex().then((next) => setResorts((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next)), () => { /* zostaje poprzednia */ })
+  }, [])
+  useEffect(reloadResorts, [reloadResorts])
   useEffect(() => {
     if (!meta) return
     let cancelled = false
@@ -378,7 +382,7 @@ export default function MapScreen({ groupId, userId, onExit }: Props) {
         </div>
       </section>}
 
-      {searching && <RouteSearch resorts={resorts} resortId={activeResortId} onPick={pickRoute} onClose={() => setSearching(false)} />}
+      {searching && <RouteSearch resorts={resorts} resortId={activeResortId} onPick={pickRoute} onReload={reloadResorts} onClose={() => setSearching(false)} />}
 
       {sheet && group && (
         <Sheet title={group.name} onClose={() => setSheet(false)}>

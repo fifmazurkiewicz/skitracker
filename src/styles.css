@@ -265,3 +265,17 @@ button.icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 0; background: none;
   border-top: 1px solid var(--line); border-radius: 0;
 }
+
+/* ── Dodawanie ośrodka ── */
+.add-resort { background: transparent; color: var(--accent); border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); }
+.sheet .banner { margin: 0; box-shadow: none; }
+.add-search { display: flex; gap: 8px; }
+.add-search button { flex: none; }
+.add-form { display: grid; gap: 14px; }
+.area-map { height: 240px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.area-map .maplibregl-ctrl-bottom-right { bottom: 0; }
+.add-size { display: flex; align-items: center; gap: 8px; }
+.add-size p { flex: 1; margin: 0; }
+.add-size button { width: 44px; height: 44px; padding: 0; font-size: 22px; }
+.add-actions { display: flex; gap: 8px; }
+.add-actions .primary { flex: 1; }

@@ -1,0 +1,5 @@
+# Aplikacja na Androida pobiera trasy i teren z tej domeny (działa pod https://localhost)
+/resorts/*
+  Access-Control-Allow-Origin: *
+/terrain/*
+  Access-Control-Allow-Origin: *

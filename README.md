@@ -77,6 +77,19 @@ Na telefonie: lokalizacja „Zezwalaj zawsze”, powiadomienia, bez optymalizacj
 - `region` i `area` w `resorts.json` układają wyszukiwarkę tras (region → ośrodek → trasa).
 - Wysokości punktów dopisuje `scripts/elevation.py` (uruchamia się sam przy pobieraniu tras).
 
+## Dodawanie ośrodków z aplikacji
+Lupa → **+ Dodaj ośrodek** → nazwa → obszar na mapie → hasło. Worker uruchamia workflow `add-resort.yml`, który pobiera
+trasy i teren, sprawdza je i commituje na `main`; deploy publikuje ośrodek. Limity: jeden naraz, 5 na dobę.
+
+Włączenie (raz):
+1. GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate: tylko repo `skitracker`,
+   Permissions → Repository → **Actions: Read and write**. Zapisz datę ważności, po niej trzeba go odnowić.
+2. `npx wrangler secret put GITHUB_TOKEN` i wklej token.
+3. `npx wrangler secret put ADD_RESORT_PASSWORD` i wpisz hasło (najlepiej kilka słów).
+
+Ręcznie: wpis w `scripts/resorts.json`, potem `npm run resorts <id>` i `python3 scripts/build_terrain.py`.
+Aplikacja na Androida pobiera nowe ośrodki z serwera (`VITE_API_URL`), bez nowego APK.
+
 ## Zjazd trasą („Zobacz na żywo”)
 Dotknij trasy na mapie albo znajdź ją lupą. Widok zza pleców narciarza lub snowboardzisty (kobieta / mężczyzna,
 wybór zapamiętany na telefonie, kurtka w kolorze z grupy), pauza, prędkość 1×/2×/3× i przewijanie po profilu wysokości.

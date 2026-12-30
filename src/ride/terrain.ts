@@ -1,4 +1,5 @@
 // Paczki terenu z public/terrain (format: scripts/build_terrain.py)
+import { fetchPack } from '../lib/packs'
 
 const SIZE = 256
 const STEP = 0.2
@@ -7,10 +8,8 @@ const FAR = 10
 
 type Tile = { ele: Float32Array; forest: Uint8Array | null }
 
-const base = `${import.meta.env.BASE_URL}terrain/`
-
 async function loadTile(z: number, x: number, y: number): Promise<Tile | null> {
-  const r = await fetch(`${base}${z}/${x}/${y}.bin`)
+  const r = await fetchPack(`terrain/${z}/${x}/${y}.bin`)
   // Worker na nieznany adres może odpowiedzieć stroną aplikacji
   if (!r.ok || !r.body || r.headers.get('content-type')?.includes('text/html')) return null
   const raw = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())

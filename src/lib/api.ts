@@ -68,6 +68,18 @@ const ERRORS: Record<string, string> = {
   bad_display_name: 'Imię: 1–30 znaków',
   bad_name: 'Nazwa: 1–60 znaków',
   bad_code: 'Kod ma 6 znaków',
+  wrong_password: 'Nieprawidłowe hasło',
+  too_many_attempts: 'Za dużo błędnych haseł. Spróbuj za godzinę',
+  add_busy: 'Inny ośrodek właśnie się dodaje. Spróbuj, gdy skończy',
+  add_daily_limit: 'Dziś dodano już 5 ośrodków. Spróbuj jutro',
+  add_not_configured: 'Dodawanie ośrodków nie jest jeszcze włączone na serwerze',
+  github_error: 'Serwer nie mógł uruchomić dodawania. Sprawdź token GitHuba',
+  resort_exists: 'Ośrodek o tej nazwie już jest',
+  bad_area: 'Nazwa: 2–60 znaków, bez cudzysłowów',
+  bad_region: 'Region: 2–60 znaków, bez cudzysłowów',
+  bad_bbox_size: 'Obszar jest za duży',
+  overpass_busy: 'Serwer OpenStreetMap jest przeciążony. Spróbuj za chwilę',
+  search_failed: 'Wyszukiwarka miejsc nie odpowiada. Spróbuj za chwilę',
   server_error: 'Błąd serwera — spróbuj za chwilę',
 }
 

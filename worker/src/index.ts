@@ -3,18 +3,28 @@
 // GroupDO  — jedna grupa: członkowie, ostatnie pozycje, WebSockety do telefonów, wygasanie (alarm)
 // DeviceDO — jedno urządzenie: hash sekretu (anonimowe „konto”) i lista jego grup
 // CodesDO  — jeden globalny katalog: 6-znakowy kod → id grupy
+// ResortJobsDO — dodawanie ośrodków z aplikacji (resortJobs.ts)
 //
 // Uwierzytelnianie: telefon sam generuje deviceId + sekret i wysyła „deviceId.sekret”.
 // Przy pierwszym użyciu DeviceDO zapamiętuje hash sekretu (trust on first use),
 // potem każde żądanie musi mieć ten sam sekret.
 
 import { DurableObject } from 'cloudflare:workers'
+import { ResortJobsDO, type NewResort } from './resortJobs'
+
+export { ResortJobsDO }
 
 export interface Env {
   GROUP: DurableObjectNamespace<GroupDO>
   DEVICE: DurableObjectNamespace<DeviceDO>
   CODES: DurableObjectNamespace<CodesDO>
+  RESORT_JOBS: DurableObjectNamespace<ResortJobsDO>
   ASSETS: Fetcher
+  GITHUB_REPO: string
+  /** tylko do testów lokalnych */
+  GITHUB_API?: string
+  GITHUB_TOKEN?: string
+  ADD_RESORT_PASSWORD?: string
 }
 
 // ───────────────────────── typy wspólne z frontendem ─────────────────────────
@@ -374,6 +384,29 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   try { return (await req.json()) as Record<string, unknown> } catch { throw new ApiError('bad_json') }
 }
 
+const slug = (s: string) => s.toLowerCase().replace(/ł/g, 'l').replace(/ß/g, 'ss').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '')
+
+/** Sprawdza zgłoszony ośrodek. Te same granice sprawdza potem scripts/add_resort.py. */
+function newResort(b: Record<string, unknown>): NewResort {
+  const text = (v: unknown, field: string) => {
+    const s = str(v, 2, 60, field)
+    if (/[\p{C}<>"\\]/u.test(s)) throw new ApiError(`bad_${field}`)
+    return s
+  }
+  const area = text(b.area, 'area')
+  const region = text(b.region, 'region')
+  const country = str(b.country, 2, 2, 'country').toUpperCase()
+  if (!/^[A-Z]{2}$/.test(country)) throw new ApiError('bad_country')
+  const box = Array.isArray(b.bbox) && b.bbox.length === 4 ? b.bbox : []
+  const [w, s, e, n] = box.map((v, i) => num(v, i % 2 ? -80 : -180, i % 2 ? 80 : 180))
+  if (w == null || s == null || e == null || n == null || e <= w || n <= s) throw new ApiError('bad_bbox')
+  if (e - w > 0.6 || n - s > 0.4) throw new ApiError('bad_bbox_size')
+  const id = slug(area)
+  if (id.length < 2) throw new ApiError('bad_area')
+  return { id, name: region === area ? area : `${region} – ${area}`, country, region, area, bbox: [w, s, e, n].map((v) => Math.round(v * 1e4) / 1e4) }
+}
+
 async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   const path = url.pathname
@@ -418,6 +451,18 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     return json(out)
   }
 
+  if (path === '/api/resorts/jobs') {
+    const jobs = env.RESORT_JOBS.get(env.RESORT_JOBS.idFromName('jobs'))
+    if (req.method === 'GET') return json(await jobs.list())
+    if (req.method === 'POST') {
+      const b = await body(req)
+      const resort = newResort(b)
+      const index = await env.ASSETS.fetch(new Request(new URL('/resorts/index.json', url)))
+      if ((await index.json<{ id: string }[]>()).some((r) => r.id === resort.id)) throw new ApiError('resort_exists', 409)
+      return json(await jobs.start(resort, str(b.password, 1, 200, 'password'), req.headers.get('cf-connecting-ip') ?? 'local'))
+    }
+  }
+
   const m = /^\/api\/groups\/([0-9a-f-]{36})\/(ws|pos|action)$/.exec(path)
   if (m) {
     const [, gid, what] = m
@@ -449,6 +494,8 @@ export default {
       const known: Record<string, number> = {
         invalid_code: 404, not_member: 403, not_owner: 403, group_full: 409, too_many_groups: 409,
         owner_cannot_leave: 409, unauthorized: 401,
+        wrong_password: 403, too_many_attempts: 429, add_daily_limit: 429, add_busy: 409,
+        github_error: 502, add_not_configured: 503,
       }
       const status = e instanceof ApiError ? e.status : known[code] ?? (/^bad_/.test(code) ? 400 : 500)
       if (status === 500) console.error(e)

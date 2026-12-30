@@ -42,6 +42,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/resorts\//, /^\/terrain\//, /^\/api\//],
         runtimeCaching: [
           {
+            // lista ośrodków: zawsze świeża, bez zasięgu ostatnia znana
+            urlPattern: ({ url }) => url.pathname.endsWith('/resorts/index.json'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'resorts', networkTimeoutSeconds: 5 },
+          },
+          {
             // paczki tras: najpierw cache, w tle sprawdza nową wersję
             urlPattern: ({ url }) => url.pathname.includes('/resorts/'),
             handler: 'StaleWhileRevalidate',
