@@ -6,19 +6,19 @@
     "region": "Beskid Śląski",
     "area": "Szczyrk",
     "bbox": [
-      18.98,
+      18.96,
       49.66,
       19.09,
       49.73
     ],
     "center": [
-      19.035,
+      19.025,
       49.695
     ],
     "file": "szczyrk.geojson",
-    "version": "2026-12-30",
-    "runs": 35,
-    "lifts": 31
+    "version": "2027-01-01",
+    "runs": 47,
+    "lifts": 40
   },
   {
     "id": "snow-space-salzburg",
@@ -37,7 +37,7 @@
       47.335
     ],
     "file": "snow-space-salzburg.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 450,
     "lifts": 81
   },
@@ -58,7 +58,7 @@
       47.295
     ],
     "file": "zauchensee.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 91,
     "lifts": 14
   },
@@ -79,7 +79,7 @@
       47.37
     ],
     "file": "radstadt-altenmarkt.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 20,
     "lifts": 8
   },
@@ -100,7 +100,7 @@
       47.43
     ],
     "file": "filzmoos-eben.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 34,
     "lifts": 13
   },
@@ -121,7 +121,7 @@
       47.3775
     ],
     "file": "schladming-dachstein.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 377,
     "lifts": 77
   },
@@ -142,7 +142,7 @@
       47.465
     ],
     "file": "dachstein-gletscher.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 6,
     "lifts": 2
   },
@@ -163,7 +163,7 @@
       47.12
     ],
     "file": "gastein.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 203,
     "lifts": 31
   },
@@ -184,8 +184,8 @@
       47.41
     ],
     "file": "hochkoenig.geojson",
-    "version": "2026-12-30",
-    "runs": 229,
+    "version": "2027-01-01",
+    "runs": 216,
     "lifts": 33
   },
   {
@@ -205,7 +205,7 @@
       47.2325
     ],
     "file": "grossarltal.geojson",
-    "version": "2026-12-30",
+    "version": "2027-01-01",
     "runs": 167,
     "lifts": 21
   },
@@ -226,8 +226,8 @@
       49.3772
     ],
     "file": "osrodek-narciarski-kotelnica-bialczanska.geojson",
-    "version": "2026-12-30",
-    "runs": 65,
+    "version": "2027-01-01",
+    "runs": 64,
     "lifts": 23
   }
 ]
