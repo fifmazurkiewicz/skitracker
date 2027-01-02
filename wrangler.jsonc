@@ -29,5 +29,17 @@
   // wrangler sam tworzy rekord DNS i certyfikat HTTPS. Zmień subdomenę, jeśli wolisz inną.
   "routes": [{ "pattern": "ski.fmazurkiewicz.dev", "custom_domain": true }],
   "workers_dev": false, // tylko własna domena (bez subdomeny *.workers.dev)
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Podglądy gałęzi (`wrangler preview`). Każdy dostaje własne, puste Durable Objects.
+  "previews": {
+    "vars": { "GITHUB_REPO": "fifmazurkiewicz/skitracker" },
+    "durable_objects": {
+      "bindings": [
+        { "name": "GROUP", "class_name": "GroupDO" },
+        { "name": "DEVICE", "class_name": "DeviceDO" },
+        { "name": "CODES", "class_name": "CodesDO" },
+        { "name": "RESORT_JOBS", "class_name": "ResortJobsDO" }
+      ]
+    }
+  }
 }
